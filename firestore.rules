@@ -1,0 +1,161 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ettomaikh@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidArticleCategory(cat) {
+      return cat in [
+        'Personal Growth & Mindset',
+        'Marriage & Relationships',
+        'Parenting & Family Life',
+        'Boundaries & Self-Worth',
+        'Life Transitions & Cultural Experiences'
+      ];
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+        'title', 'subtitle', 'slug', 'category', 'featuredImage',
+        'publishedAt', 'excerpt', 'content', 'takeaway', 'coachingInvitation',
+        'relatedSlugs', 'status', 'isFeatured', 'isOwnerDraftCopy',
+        'authorUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'subtitle', 'slug', 'category', 'featuredImage',
+        'publishedAt', 'excerpt', 'content', 'takeaway', 'coachingInvitation',
+        'relatedSlugs', 'status', 'isFeatured', 'isOwnerDraftCopy',
+        'authorUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+      data.subtitle is string && data.subtitle.size() <= 240 &&
+      data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$') &&
+      isValidArticleCategory(data.category) &&
+      data.featuredImage is string && data.featuredImage.size() <= 500 &&
+      data.publishedAt is string && data.publishedAt.size() == 10 && data.publishedAt.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+      data.excerpt is string && data.excerpt.size() >= 10 && data.excerpt.size() <= 800 &&
+      data.content is string && data.content.size() >= 20 && data.content.size() <= 25000 &&
+      data.takeaway is string && data.takeaway.size() <= 2000 &&
+      data.coachingInvitation is string && data.coachingInvitation.size() <= 1000 &&
+      data.relatedSlugs is list && data.relatedSlugs.size() <= 5 &&
+      (data.relatedSlugs.size() == 0 || data.relatedSlugs[0] is string) &&
+      data.status in ['published', 'draft'] &&
+      data.isFeatured is bool &&
+      data.isOwnerDraftCopy is bool &&
+      data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidInquiryType(kind) {
+      return kind in [
+        'Life & Mindset Coaching',
+        'Clarity Session (Paid)',
+        'Marriage & Relationship Coaching',
+        'Parenting Coaching',
+        'Life Transitions & Boundaries Coaching',
+        'Rooted in Real — Premium Coaching',
+        'Free Discovery Call',
+        'General Question',
+        'Other Inquiry'
+      ];
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+        'fullName', 'email', 'inquiryType', 'message',
+        'privacyAccepted', 'status', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'fullName', 'email', 'inquiryType', 'message',
+        'privacyAccepted', 'status', 'createdAt'
+      ]) &&
+      data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+      data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+      data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+      isValidInquiryType(data.inquiryType) &&
+      data.message is string && data.message.size() >= 10 && data.message.size() <= 3000 &&
+      data.privacyAccepted is bool &&
+      data.status in ['new', 'reviewed', 'responded'] &&
+      data.createdAt is timestamp;
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'slug', 'category', 'featuredImage',
+          'publishedAt', 'excerpt', 'content', 'takeaway', 'coachingInvitation',
+          'relatedSlugs', 'status', 'isFeatured', 'isOwnerDraftCopy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().privacyAccepted == true &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().fullName == existing().fullName &&
+        incoming().email == existing().email &&
+        incoming().inquiryType == existing().inquiryType &&
+        incoming().message == existing().message &&
+        incoming().privacyAccepted == existing().privacyAccepted &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

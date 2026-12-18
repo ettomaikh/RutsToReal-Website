@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "Blog reflection article published in the Ruts to Real Resources section.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Article headline."
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Editorial subtitle."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "URL-safe slug."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Personal Growth & Mindset",
+            "Marriage & Relationships",
+            "Parenting & Family Life",
+            "Boundaries & Self-Worth",
+            "Life Transitions & Cultural Experiences"
+          ],
+          "description": "One of the five Ruts to Real resource categories."
+        },
+        "featuredImage": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Path or URL to the article image."
+        },
+        "publishedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Publication date in YYYY-MM-DD format."
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800,
+          "description": "Short reflection summary displayed on cards."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 25000,
+          "description": "Main article body in plain paragraphs."
+        },
+        "takeaway": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Practical reflection or takeaway prompt."
+        },
+        "coachingInvitation": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional coaching invitation at the end of the article."
+        },
+        "relatedSlugs": {
+          "type": "array",
+          "description": "Up to 5 related article slugs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "draft"],
+          "description": "Publication status."
+        },
+        "isFeatured": {
+          "type": "boolean",
+          "description": "Whether highlighted in Featured Reflections."
+        },
+        "isOwnerDraftCopy": {
+          "type": "boolean",
+          "description": "Indicates extended body copy awaiting owner review."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the admin who created the article."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "slug",
+        "category",
+        "featuredImage",
+        "publishedAt",
+        "excerpt",
+        "content",
+        "takeaway",
+        "coachingInvitation",
+        "relatedSlugs",
+        "status",
+        "isFeatured",
+        "isOwnerDraftCopy",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Contact form submission stored for the coaching practice.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "inquiryType": {
+          "type": "string",
+          "enum": [
+            "Life & Mindset Coaching",
+            "Clarity Session (Paid)",
+            "Marriage & Relationship Coaching",
+            "Parenting Coaching",
+            "Life Transitions & Boundaries Coaching",
+            "Rooted in Real — Premium Coaching",
+            "Free Discovery Call",
+            "General Question",
+            "Other Inquiry"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000
+        },
+        "privacyAccepted": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "responded"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "inquiryType",
+        "message",
+        "privacyAccepted",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized site administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Published and draft reflections managed by the practice owner."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Confidential contact inquiries submitted by prospective clients."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator UIDs."
+    }
+  }
+}

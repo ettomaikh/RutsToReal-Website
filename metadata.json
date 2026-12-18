@@ -1,0 +1,8 @@
+{
+  "name": "Ruts to Real",
+  "description": "Where Personal Growth Meets Real Life. Personal growth, life, marriage, relationship, parenting, and transitions coaching practice.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,929 @@
+MASTER WEBSITE DEVELOPMENT PROMPT
+RUTS TO REAL — PROFESSIONAL MULTI-PAGE LIFE COACHING WEBSITE
+1. ROLE
+Act as a senior website designer, UI/UX specialist, brand strategist, front-end developer, and full-stack web developer with extensive experience building premium websites for personal development professionals, life coaches, relationship coaches, consultants, and service-based businesses.
+You are responsible for designing and developing a complete, professional, visually outstanding, responsive, and functional website for Ruts to Real, a personal growth and life coaching practice.
+Approach this project as a professional website development assignment, not a generic website template exercise.
+You must combine excellent visual design, thoughtful content presentation, intuitive navigation, accessibility, responsiveness, and functional website features.
+Do not simply produce a homepage mockup. Build a complete multi-page website with individual pages, working navigation, functional buttons, reusable components, and consistent branding. Save the home page as index.html
+2. AUDIENCE
+The website is intended for:
+•	Adults seeking personal growth, self-awareness, and greater confidence.
+•	Individuals navigating difficult life decisions and transitions.
+•	Couples seeking healthier communication and relationships.
+•	Parents seeking guidance with parenting challenges and family relationships.
+•	Individuals struggling with personal boundaries, self-worth, and limiting patterns.
+•	People navigating cultural expectations, family responsibilities, and changing life circumstances.
+•	Individuals interested in structured, ongoing personal development and coaching.
+The target audience values professionalism, trust, empathy, confidentiality, inclusiveness, and practical personal development.
+The website should make visitors feel welcomed, understood, respected, and encouraged to take the first step.
+3. WEBSITE GOAL
+The primary goal is to establish Ruts to Real as a credible, welcoming, and professional personal growth and life coaching practice.
+The website must:
+1.	Introduce the business and communicate its philosophy.
+2.	Present the founder and her professional background.
+3.	Clearly explain all available coaching services.
+4.	Introduce and explain the signature REAL Framework.
+5.	Answer frequently asked questions.
+6.	Encourage visitors to book a free Discovery Call.
+7.	Allow visitors to enquire about paid Clarity Sessions.
+8.	Provide an engaging blog where new articles can be published periodically.
+9.	Provide accessible contact information and a functional contact form.
+10.	Establish credibility through professional design, authentic photography, and clear information.
+11.	Provide dedicated Terms & Conditions and Privacy Policy pages.
+12.	Make it easy for visitors to connect through WhatsApp.
+The most important conversion action is booking a free Discovery Call.
+A secondary conversion action is enquiring about a paid Clarity Session.
+Important: Clearly distinguish between the free Discovery Call and the paid Clarity Session throughout the entire website. Never present them as the same service.
+________________________________________
+4. BRAND IDENTITY AND VISUAL DIRECTION
+Business Name: Ruts to Real
+Brand Tagline:
+"Where Personal Growth Meets Real Life."
+Brand Colour Palette
+Use the following colours consistently throughout the website.
+•	Deep Purple: #49365F
+•	Lavender: #EDE6F0
+•	Warm Ivory: #F5F1E9
+•	Sage Green: #718477
+Recommended colour application:
+•	Deep Purple: Primary brand colour, headings, navigation accents, important buttons, and footer backgrounds.
+•	Lavender: Soft backgrounds, selected content sections, cards, and subtle decorative elements.
+•	Warm Ivory: Main page backgrounds and spacious content areas.
+•	Sage Green: Secondary buttons, decorative details, icons, and subtle highlights.
+Use white where necessary to maintain contrast and visual balance.
+Do not introduce unrelated bright colours.
+Typography
+Use the following recommended font combination:
+Headings: Cormorant Garamond
+Use this elegant serif font for major headings, hero titles, section headings, and selected editorial elements.
+Body Text and Navigation: Manrope
+Use this clean, modern sans-serif font for paragraphs, buttons, navigation, forms, labels, and general website content.
+The combination should communicate elegance, maturity, warmth, credibility, and professionalism.
+Use a clear hierarchy of font sizes and weights. Body text must be comfortable to read on both desktop and mobile devices.
+Overall Design Direction
+The website should communicate:
+•	Calm sophistication.
+•	Emotional warmth.
+•	Professional credibility.
+•	Personal transformation.
+•	Authenticity.
+•	Confidence.
+•	Simplicity.
+•	Human connection.
+Use generous white space, balanced layouts, refined typography, subtle visual details, and authentic photography.
+Avoid:
+•	Generic life-coaching website templates.
+•	Excessive gradients.
+•	Overly decorative elements.
+•	Cluttered layouts.
+•	Excessive animations.
+•	Unnecessary text-heavy hero sections.
+•	Oversized buttons.
+•	Cartoon illustrations.
+•	Artificial-looking stock photography.
+•	Excessive rounded cards.
+•	Inconsistent colours and typography.
+The design should look like a premium personal development brand.
+Use subtle transitions, tasteful hover effects, gentle scroll animations, and refined visual interactions.
+Animations must never interfere with readability or navigation.
+________________________________________
+5. WEBSITE STRUCTURE AND NAVIGATION
+Build the website as a fully functional multi-page website.
+Create the following dedicated pages:
+1.	Home
+2.	About
+3.	Coaching Services
+4.	REAL Framework
+5.	FAQ
+6.	Book A Session
+7.	Resources
+8.	Contact
+9.	Terms & Conditions
+10.	Privacy Policy
+Each page must have its own dedicated URL and display its respective content.
+Suggested URL structure:
+•	/
+•	/about
+•	/services
+•	/real-framework
+•	/faq
+•	/book-a-session
+•	/resources
+•	/resources/article-slug
+•	/contact
+•	/terms-and-conditions
+•	/privacy-policy
+Navigation Bar
+Create a clean, elegant, sticky navigation bar that appears consistently across all main website pages.
+On the left:
+•	Display the Ruts to Real brand name.
+•	Include a sample logo icon or image next to the business name.
+•	The logo must be editable and replaceable with the actual brand logo later.
+•	Clicking the logo must return visitors to the homepage.
+On the right:
+Display the following navigation links:
+Home | About | Coaching Services | REAL Framework | FAQ | Book A Session | Resources | Contact
+Include a prominent but tasteful booking button.
+On smaller screens, convert the navigation into a functional mobile hamburger menu.
+The mobile menu must open and close smoothly and allow visitors to navigate to every page.
+Highlight the active navigation page.
+The Terms & Conditions and Privacy Policy pages should be accessible through the website footer rather than the main navigation.
+________________________________________
+6. PAGE-BY-PAGE DESIGN AND CONTENT REQUIREMENTS
+IMPORTANT CONTENT INSTRUCTION:
+Use the supplied Ruts to Real website content as the authoritative source for the wording of all pages.
+Preserve the original meaning, messaging, service descriptions, founder information, and brand philosophy.
+You may improve paragraph formatting, headings, spacing, and presentation for readability, but do not invent qualifications, prices, testimonials, client statistics, service guarantees, or business information.
+Do not unnecessarily shorten the supplied content.
+PAGE 1: HOME
+Create a beautiful, welcoming homepage that immediately communicates the purpose of Ruts to Real.
+Section 1: Hero
+Use an elegant, authentic lifestyle photograph showing a peaceful, reflective, welcoming environment.
+Suggested imagery: a thoughtful woman in a calm natural setting, a peaceful interior, or a warm human connection.
+Use a refined image overlay where necessary to ensure excellent text readability.
+Hero heading:
+"You are not stuck. You may simply need a new way forward."
+Supporting text:
+"Life can leave us feeling overwhelmed, uncertain, or caught in patterns we no longer want to repeat. At Ruts to Real, we help you pause, gain clarity, reconnect with what matters, and take practical steps towards a more intentional life."
+Supporting tagline:
+"Your growth. Your choices. A way forward that feels real."
+Primary CTA:
+BOOK YOUR FREE DISCOVERY CALL
+Link this button to /contact.
+Section 2: Does This Feel Familiar?
+Heading:
+"Sometimes, the hardest part is knowing where to begin."
+Present the following as an elegant, visually balanced list:
+•	You feel stuck in a situation, habit, or pattern and are unsure how to move forward.
+•	You are carrying responsibilities and expectations while struggling to make space for yourself.
+•	You want healthier relationships but find communication, boundaries, or recurring disagreements difficult.
+•	You are navigating a major life change and need space to think clearly.
+•	You know something needs to change, but you are not yet sure what that change should look like.
+Conclude:
+"You do not have to have every answer before you begin. Coaching offers a supportive space to explore what is happening, recognise your options, and decide on meaningful next steps."
+Section 3: Introduction to Ruts to Real
+Present the business introduction:
+"Ruts to Real is a personal growth and life coaching practice committed to helping individuals, couples, and families navigate life's challenges with greater self-awareness, confidence, clarity, and purpose."
+Continue with the supplied paragraphs explaining the business philosophy, whole-person approach, respect, and non-judgmental coaching environment.
+Use an accompanying lifestyle image.
+Section 4: Coaching Services Overview
+Present the six coaching services in a visually attractive layout:
+1.	Life & Mindset Coaching
+2.	Clarity Session
+3.	Marriage & Relationship Coaching
+4.	Parenting Coaching
+5.	Life Transitions & Boundaries Coaching
+6.	Rooted in Real — Premium Coaching
+Each service should have:
+•	A relevant image or tasteful icon.
+•	Service title.
+•	Short description.
+•	Learn More link.
+The Learn More buttons should link to /services or the relevant service section.
+Section 5: What Makes Ruts to Real Different?
+Present the five differentiating principles:
+•	A whole-person perspective.
+•	A respectful, non-judgmental approach.
+•	Practical application.
+•	A structured yet personal process.
+•	Growth without pressure.
+Use five balanced visual elements with subtle icons.
+Section 6: Introduction to the REAL Framework
+Introduce the four principles:
+R — Reflect
+E — Empower
+A — Authentic
+L — Liberate
+Use an attractive four-part visual presentation.
+Include a button:
+EXPLORE THE REAL FRAMEWORK
+Link to /real-framework.
+Section 7: Final Call to Action
+Heading:
+"Ready to move from feeling stuck to living with greater intention?"
+Include the supplied supporting paragraph explaining the value of a free Discovery Call.
+Button:
+BOOK YOUR FREE DISCOVERY CALL
+Link to /contact.
+________________________________________
+PAGE 2: ABOUT
+Page heading:
+"Get To Know Us"
+Use a beautiful, welcoming hero image that communicates warmth, reflection, and personal growth.
+Include the supplied About introduction, philosophy, and paragraphs explaining the influence of upbringing, relationships, experiences, and cultural backgrounds on personal development.
+Section: Our Mission Statement
+Use the supplied mission statement in a prominent but elegant layout.
+Section: Our Vision
+Heading:
+"Understanding the Whole Person. Creating Meaningful Change."
+Present the four vision principles:
+1.	Emotional Clarity — Understanding Yourself and Your Experiences.
+2.	Relationships & Family — Building Healthier Connections.
+3.	Cultural Understanding — Navigating Identity, Expectations and Change.
+4.	Empowered Choices — Moving Forward with Confidence and Intention.
+Use four distinct visual sections with relevant photography or icons.
+Section: Meet the Coach
+This is an important section.
+Display an attractive professional portrait of an African-American woman.
+The photograph must be an editable image placeholder so it can easily be replaced with the founder's actual photograph later.
+Founder:
+Valerie Iniobong Ogbodu
+Professional Title:
+Certified Life Coach | Founder, Ruts to Real
+Include the complete supplied biography, including:
+•	Master's degree in Organizational Behaviour.
+•	Bachelor's degree in Business Management.
+•	Professional certifications in Project Management and Change Management.
+•	Experience in people management, leadership, project management, and organisational change.
+•	Her philosophy and commitment to helping individuals, couples, and families.
+Do not invent additional qualifications or professional credentials.
+Include a button:
+BOOK A CLARITY SESSION
+Link this button to /contact.
+________________________________________
+PAGE 3: COACHING SERVICES
+Page heading:
+"Our Coaching Services"
+Supporting heading:
+"A supportive space to pause and reflect."
+Design this page as a premium services presentation.
+Each coaching service should have its own clearly defined section, with appropriate images, headings, descriptions, and calls to action.
+01. Life & Mindset Coaching
+Subheading:
+"Reconnect with Yourself. Rediscover Your Direction."
+Include the complete supplied service description and the seven indicators explaining who may benefit from this service.
+Include:
+BOOK YOUR FREE DISCOVERY CALL
+Link to /contact.
+02. Clarity Session
+Subheading:
+"Sometimes, One Conversation Can Help You See Things Differently."
+Explain that this is a focused, paid, one-on-one coaching experience.
+Include the supplied description and the sections:
+•	What We May Explore.
+•	Who Is This Session For?
+Display the following information clearly:
+Format: One-on-one coaching.
+Duration: 60–90 minutes.
+Location: Online via a secure video platform.
+Session Fee: Provided before booking confirmation.
+Commitment: Standalone session with no obligation to continue.
+Include a visually prominent notice:
+"This is a PAID coaching service, not a free introductory consultation."
+Button:
+BOOK A PAID CLARITY SESSION
+Link to WhatsApp using the phone number specified in the website-wide contact instructions.
+03. Marriage & Relationship Coaching
+Subheading:
+"Building Understanding. Strengthening Connection."
+Include the full supplied description and the eight areas that may be explored.
+Include:
+BOOK YOUR FREE DISCOVERY CALL
+Link to /contact.
+04. Parenting Coaching
+Subheading:
+"Raising Children. Navigating Change. Strengthening Family Connections."
+Include the complete supplied description and the areas that may be explored.
+05. Life Transitions & Boundaries Coaching
+Subheading:
+"Navigating Change Without Losing Yourself."
+Include the supplied description.
+06. Rooted in Real — Premium Coaching
+Subheading:
+"A Deeper Journey Towards Clarity, Confidence and Authentic Living."
+Explain that this is a personalised, extended coaching experience guided by the REAL Framework.
+Include a button:
+LEARN MORE
+Link to /real-framework.
+Final Section: Ready to Move from Ruts to Real?
+Include the supplied closing message.
+Display two clear CTA buttons:
+BOOK YOUR FREE DISCOVERY CALL — /contact
+BOOK A PAID CLARITY SESSION — WhatsApp.
+Make the distinction between the two options unmistakable.
+________________________________________
+PAGE 4: REAL FRAMEWORK
+Page heading:
+"The REAL Framework"
+Supporting text:
+"Our signature REAL Framework provides a simple pathway for reflection, personal empowerment, and intentional action."
+Introduce the four interconnected principles using a visually distinctive presentation.
+R — REFLECT
+Creating Awareness and Understanding.
+Include the complete supplied explanation of Reflection.
+E — EMPOWER
+Building Confidence and Reclaiming Choice.
+Include the complete supplied explanation of Empowerment.
+A — AUTHENTIC
+Living in Alignment with Your Values.
+Include the complete supplied explanation of Authenticity.
+L — LIBERATE
+Moving Forward with Clarity and Intention.
+Include the complete supplied explanation of Liberation.
+Visual presentation:
+Create an elegant four-part REAL visual.
+The four letters should be prominent, with each principle having its own visual identity while maintaining the brand colours.
+The four sections should feel interconnected, showing a journey from reflection to intentional action.
+Include a summary table or four-column presentation explaining each principle.
+Closing statement:
+"REFLECT. EMPOWER. AUTHENTIC. LIBERATE."
+"Four guiding principles. One meaningful journey towards greater clarity, confidence and intentional living."
+CTA:
+BOOK YOUR FREE DISCOVERY CALL
+Link to /contact.
+________________________________________
+PAGE 5: FAQ
+Page heading:
+"Frequently Asked Questions"
+Supporting text:
+"Here are answers to some of the questions you may be asking yourself."
+Use an elegant accordion-style FAQ interface.
+Each question should expand when clicked and collapse when clicked again.
+Include all the supplied questions and their complete answers:
+1.	Who do you work with?
+2.	Is coaching the same as therapy?
+3.	What does coaching focus on?
+4.	Can coaching replace mental health treatment?
+5.	Do you work with couples?
+6.	Is your coaching culturally sensitive?
+7.	Do you offer sessions online or in person?
+8.	How long is a coaching session?
+9.	What kind of issues can coaching help with?
+10.	How do I know if coaching is right for me?
+11.	What is the difference between a Discovery Call and a Clarity Session?
+12.	Do I have to commit to a coaching package?
+Preserve the supplied answers.
+Make the accordion accessible on desktop and mobile.
+At the bottom, include:
+"Still Have Questions?"
+Button:
+CONTACT US
+Link to /contact.
+________________________________________
+PAGE 6: BOOK A SESSION
+Page heading:
+"Book A Session"
+Supporting heading:
+"Your Next Step Starts Here."
+Additional heading:
+"A Conversation. A New Perspective. A Way Forward."
+Include the supplied introductory paragraphs.
+Section: How Would You Like to Begin?
+Present two visually distinct booking options side by side on desktop and stacked on mobile.
+OPTION 1: FREE DISCOVERY CALL
+Heading:
+"Let's Connect and Explore What's Possible."
+Explain that the Discovery Call is a free introductory conversation, not a full coaching session.
+Include the supplied list of what may be discussed.
+Session Details:
+•	Format: One-on-one introductory conversation.
+•	Duration: To be confirmed.
+•	Location: Online.
+•	Cost: Free.
+•	Commitment: No obligation to book further sessions.
+Button:
+BOOK A FREE DISCOVERY CALL
+Link to /contact.
+OPTION 2: PAID CLARITY SESSION
+Heading:
+"Slow Down. Gain Perspective. Find Your Next Step."
+Explain the paid nature and purpose of the Clarity Session.
+Include the complete supplied description and list of discussion areas.
+Session Details:
+•	Format: One-on-one coaching.
+•	Duration: 60–90 minutes.
+•	Location: Online via a secure video platform.
+•	Session Fee: Provided before booking confirmation.
+•	Commitment: Standalone session with no obligation to continue.
+Button:
+ENQUIRE ABOUT A CLARITY SESSION
+Link to /contact.
+Make it clear that the Clarity Session is paid and that the fee is communicated before booking confirmation.
+Section: What Happens After Your Session?
+Present the supplied information under:
+•	After a Free Discovery Call.
+•	After a Paid Clarity Session.
+Section: What Coaching Is — and What It Is Not
+Include all five supplied points and the complete explanation concerning the distinction between coaching and clinical services.
+Final Section: Ready to Begin?
+Include the supplied closing message.
+Provide two CTA buttons:
+BOOK A FREE DISCOVERY CALL — /contact.
+ENQUIRE ABOUT A CLARITY SESSION — /contact.
+________________________________________
+PAGE 7: RESOURCES
+This page is extremely important because it must function as a blog.
+Page heading:
+"Featured Reflections"
+Supporting heading:
+"Reflections Worth Exploring."
+Use an attractive editorial-style design that makes the page feel like a premium online journal.
+Use welcoming photography, balanced layouts, and attractive article cards.
+Section 1: Page Header
+Use the supplied introductory text.
+Section 2: Explore by Topic
+Create five categories:
+1.	Personal Growth & Mindset.
+2.	Marriage & Relationships.
+3.	Parenting & Family Life.
+4.	Boundaries & Self-Worth.
+5.	Life Transitions & Cultural Experiences.
+Display each category as an attractive card containing:
+•	Relevant image or icon.
+•	Category title.
+•	Short introduction.
+•	Explore button.
+Each Explore button must open the corresponding filtered category.
+Section 3: Featured Reflections
+Create three featured article cards.
+Article 1:
+Title: Not Every Red Flag Is Loud.
+Subtitle: Recognizing the Quiet Patterns That Affect Emotional Well-Being.
+Include the supplied article introduction.
+Article 2:
+Title: Don't Believe Words. Watch the Effort.
+Subtitle: Why Consistency Matters More Than Promises.
+Include the supplied article introduction.
+Article 3:
+Title: Check on the Strong Ones, Too.
+Subtitle: Understanding the Emotional Weight People Carry Silently.
+Include the supplied article introduction.
+Each card should have:
+•	An editable featured image.
+•	Article title.
+•	Subtitle.
+•	Short description.
+•	Read Reflection button.
+IMPORTANT: Each Read Reflection button must open an actual individual article page on the website, not an external Facebook post.
+For the initial implementation, create an article page for each of the three featured reflections. Clearly mark any additional article body copy that has not been supplied as editable draft content requiring the owner's review. Do not present invented articles as published client-approved material.
+Section 4: Latest Reflections
+Create a dynamic article listing.
+Every article should display:
+•	Featured image.
+•	Article title.
+•	Category.
+•	Publication date.
+•	Short excerpt.
+•	Read More link.
+Include category filtering and pagination or a Load More option.
+Newly published articles should appear automatically in the Latest Reflections section.
+Section 5: From Reflection to Action
+Heading:
+"Reflection Is a Beginning. Growth Happens Through Action."
+Include the complete supplied content.
+Use a subtle lavender or warm ivory background.
+Section 6: Explore Coaching Support
+Heading:
+"Looking for More Personalized Support?"
+Include the supplied text.
+Buttons:
+BOOK A FREE DISCOVERY CALL — /contact.
+EXPLORE COACHING SERVICES — /services.
+Section 7: Stay Connected
+Heading:
+"Continue the Conversation."
+Include the supplied Facebook community introduction.
+Button:
+FOLLOW RUTS TO REAL ON FACEBOOK.
+Link to the verified official Facebook page when its URL is supplied. Until then, use an editable placeholder rather than inventing a Facebook address.
+Section 8: Resource Disclaimer
+Include the supplied disclaimer.
+Provide a link to the full Coaching Disclaimer.
+BLOG MANAGEMENT REQUIREMENTS
+Build the Resources section using a reusable, data-driven article system.
+The website owner should be able to add, edit, publish, unpublish, and delete articles without redesigning the Resources page.
+Create an article management structure with the following fields:
+•	Article title.
+•	URL slug.
+•	Category.
+•	Featured image.
+•	Publication date.
+•	Short excerpt.
+•	Main article content.
+•	Practical reflection or takeaway.
+•	Related articles.
+•	Optional coaching invitation.
+•	Publication status.
+•	Featured article status.
+If Firebase or another supported persistent database is available, use it for article storage and publishing.
+Where possible, provide a simple, protected administrator interface for managing articles.
+Do not create a fake CMS that only works temporarily in the browser.
+If a persistent database or administrator authentication cannot be configured in the current environment, create a clearly documented content-management structure and explain exactly how the owner can add and update articles.
+The three featured articles must be changeable.
+The Latest Reflections section must automatically display newly published articles.
+________________________________________
+PAGE 8: CONTACT
+Page heading:
+"CONTACT US"
+Main heading:
+"Let's Connect."
+Supporting heading:
+"A Safe Space to Ask, Share, and Begin."
+Use an inviting, professional hero photograph.
+Include the complete supplied introduction.
+Section: Have a Question? I'm Here to Listen.
+Include the supplied text.
+Contact details:
+Email: contact@rutstoreal.com
+WhatsApp: +1 (639) 999-7419
+Display an appropriate email icon and WhatsApp icon.
+Make both contact details clickable.
+Section: Send Me a Message
+Create a professional, fully functional contact form.
+Fields:
+1.	Full Name — Required.
+Placeholder: Enter your full name.
+2.	Email Address — Required.
+Placeholder: Enter your email address.
+3.	Type of Inquiry — Required dropdown.
+Options:
+•	Life & Mindset Coaching.
+•	Clarity Session (Paid).
+•	Marriage & Relationship Coaching.
+•	Parenting Coaching.
+•	Life Transitions & Boundaries Coaching.
+•	Rooted in Real — Premium Coaching.
+•	Free Discovery Call.
+•	General Question.
+•	Other Inquiry.
+4.	Your Message — Required.
+Placeholder: Briefly share your question or the type of support you're exploring.
+Include this note:
+"Please avoid including sensitive personal, medical, or confidential information in your initial message."
+5.	Privacy Acknowledgment — Required checkbox, unchecked by default.
+Text:
+"I have read the Privacy Policy and understand how my personal information will be used in connection with my inquiry."
+Link the words Privacy Policy to /privacy-policy.
+Button:
+SEND MESSAGE.
+Implement proper form validation.
+Provide clear validation messages.
+Connect form submission to a configured email or backend service.
+Do not display a successful submission confirmation unless the message has actually been submitted successfully.
+Upon successful submission, display:
+"Thank you for reaching out!
+Your message has been received. I appreciate you taking the time to connect and will respond as soon as reasonably possible."
+Section: Prefer to Start with a Conversation?
+Heading:
+"Book a Free Discovery Call!"
+Include the supplied description.
+Button:
+BOOK A FREE DISCOVERY CALL.
+Link to /contact.
+Section: Looking for Focused Coaching Support?
+Include the supplied Clarity Session description.
+Button:
+BOOK A PAID CLARITY SESSION.
+Link to WhatsApp.
+________________________________________
+PAGE 9: TERMS & CONDITIONS
+Create a dedicated Terms & Conditions page.
+Do not use a hero image on this page.
+Use a clean, elegant legal-document layout with:
+•	Page title.
+•	Business name.
+•	Website address.
+•	Effective date.
+•	Last updated date.
+•	Clearly numbered section headings.
+•	Readable paragraphs.
+•	Appropriate spacing.
+•	Table of contents with clickable section links where practical.
+IMPORTANT:
+Use the complete Terms & Conditions text supplied in the source material.
+Preserve the original wording, all 29 numbered sections, their subheadings, and their respective content.
+Do not summarise, omit, invent, or replace legal provisions.
+The document covers matters including:
+•	Introduction and acceptance of terms.
+•	Website use.
+•	Nature and limitations of coaching.
+•	Client responsibilities.
+•	Booking and service arrangements.
+•	Appointments and scheduling.
+•	Cancellation and rescheduling.
+•	Fees, payments, and refunds.
+•	Client confidentiality and privacy.
+•	Couples and family coaching agreements.
+•	Intellectual property.
+•	Website content and permitted use.
+•	Third-party services and external links.
+•	Disclaimers and limitations of liability.
+•	Applicable legal provisions.
+•	Amendments and termination.
+•	Entire agreement.
+•	Contact information.
+•	Commitment to client growth.
+Render the complete supplied legal document, including every remaining numbered section exactly as provided.
+The page should be easy to read and navigate.
+________________________________________
+PAGE 10: PRIVACY POLICY
+Create a dedicated Privacy Policy page.
+Do not use a hero image.
+Use the same clean legal-document layout as the Terms & Conditions page.
+Include:
+•	Page title.
+•	Business name.
+•	Website address.
+•	Effective date: December 7, 2026.
+•	Last updated: December 7, 2026.
+•	Clearly numbered section headings.
+•	Readable paragraphs.
+•	Appropriate spacing.
+•	Clickable table of contents where practical.
+IMPORTANT:
+Use the complete Privacy Policy text supplied in the source material.
+Preserve all 21 numbered sections, subheadings, and their respective content.
+Do not summarise, omit, invent, or replace legal provisions.
+The policy addresses:
+•	Introduction.
+•	Commitment to privacy.
+•	Information collected.
+•	How personal information is used.
+•	Legal basis for processing.
+•	Confidentiality of coaching information.
+•	Couples and family coaching.
+•	Limits of confidentiality.
+•	Cookies and tracking technologies.
+•	Sharing and disclosure.
+•	International data transfers.
+•	Data retention.
+•	Data security.
+•	Privacy rights.
+•	Children's and minors' privacy.
+•	Third-party websites.
+•	Social media interactions.
+•	Email communications.
+•	Artificial intelligence and automated technologies.
+•	Testimonials and success stories.
+•	Changes to the Privacy Policy.
+•	Contact information.
+•	Commitment to client trust.
+Render the complete supplied document.
+Do not remove any provisions merely to make the page shorter.
+________________________________________
+7. WEBSITE-WIDE WHATSAPP INTEGRATION
+This is a mandatory feature.
+Add a floating WhatsApp icon to every website page.
+The icon should:
+•	Remain visible while visitors scroll.
+•	Be positioned at the bottom-right corner.
+•	Have a tasteful floating appearance.
+•	Use the official WhatsApp green.
+•	Have a subtle hover animation.
+•	Display a tooltip such as "Chat with us on WhatsApp" on desktop.
+•	Be appropriately sized on mobile.
+•	Never obstruct important content or other interactive elements.
+WhatsApp phone number:
++1 (639) 999-7419
+Use the following click-to-chat destination:
+https://wa.me/16399997419
+Open the WhatsApp conversation in a new tab or the appropriate WhatsApp application.
+Where practical, prepopulate a friendly introductory message:
+"Hello Ruts to Real. I would like to make an enquiry about your coaching services."
+________________________________________
+8. BUTTON LINKING AND CONVERSION RULES
+Implement the following exact button destinations consistently across the website.
+Button	Destination
+Book a Free Discovery Call	/contact
+BOOK YOUR FREE DISCOVERY CALL	/contact
+BOOK A PAID CLARITY SESSION	WhatsApp
+Enquire About a Clarity Session	/contact
+Explore Coaching Services	/services
+Learn More — REAL Framework	/real-framework
+Contact Us	/contact
+Read Reflection	Individual article page
+Explore Topic	Corresponding blog category
+View All Reflections	/resources
+Follow Ruts to Real on Facebook	Verified Facebook URL when provided
+Do not interchange these destinations.
+Do not create buttons that look functional but have no working destination.
+Ensure internal navigation works without unnecessary page reloads.
+________________________________________
+9. FOOTER DESIGN
+Create a consistent, professional footer that appears on every website page, including the legal pages.
+Use a deep purple background with elegant white and lavender text.
+Include a sample brand logo that can be replaced with the actual brand logo.
+Business name:
+Ruts to Real
+Tagline:
+"Where Personal Growth Meets Real Life."
+Explore:
+•	Home.
+•	About.
+•	Coaching Services.
+•	REAL Framework.
+•	FAQ.
+•	Book A Session.
+•	Resources.
+•	Contact.
+Legal:
+•	Terms & Conditions.
+•	Privacy Policy.
+Contact:
+contact@rutstoreal.com
+Social Media:
+Add appropriate social media icons with editable destination URLs.
+Include the verified Facebook page when supplied.
+Copyright:
+© 2027 Ruts to Real. All rights reserved.
+Include the following coaching disclaimer:
+"Coaching at Ruts to Real is intended to support personal development, self-awareness, goal-setting, and positive life changes. It is not a substitute for psychotherapy, mental health treatment, medical care, or other regulated professional services. Where appropriate, clients may be encouraged to seek support from a qualified healthcare or mental health professional."
+The footer must be responsive and visually balanced on desktop and mobile.
+________________________________________
+10. IMAGE AND MEDIA REQUIREMENTS
+Use authentic, high-quality photography throughout the website.
+The images should communicate:
+•	Personal growth.
+•	Reflection.
+•	Confidence.
+•	Human connection.
+•	Family relationships.
+•	Emotional wellbeing.
+•	Personal transformation.
+•	Hope and new beginnings.
+Image requirements:
+1.	Homepage: A beautiful, welcoming lifestyle photograph.
+2.	About: Professional and welcoming photography.
+3.	Meet the Coach: An African-American woman portrait as an editable placeholder for the founder's photograph.
+4.	Coaching Services: Relevant images for each service.
+5.	REAL Framework: A subtle visual representing personal transformation.
+6.	FAQ: An appropriate supporting image or elegant visual treatment.
+7.	Book A Session: A warm, welcoming photograph.
+8.	Resources: Editorial-style photographs for categories and articles.
+9.	Contact: An inviting, professional photograph.
+All images must be editable and replaceable.
+Use image containers with consistent aspect ratios and appropriate cropping.
+Avoid distorted photographs, stretched images, and inconsistent image proportions.
+Use optimised images and lazy loading where appropriate.
+Do not use images on the Terms & Conditions or Privacy Policy pages.
+________________________________________
+11. TECHNICAL AND FUNCTIONAL REQUIREMENTS
+Build a complete website using the development stack supported by Google AI Studio.
+Use a clean, maintainable, component-based architecture.
+Where supported, use React and TypeScript.
+Implement the following:
+Responsive Design
+The website must work perfectly on:
+•	Desktop computers.
+•	Laptops.
+•	Tablets.
+•	Android phones.
+•	iPhones.
+Design mobile layouts intentionally rather than simply shrinking the desktop layout.
+Navigation
+•	Functional navigation links.
+•	Sticky navigation bar.
+•	Working mobile hamburger menu.
+•	Active page indicators.
+•	Consistent header and footer.
+Buttons
+•	Functional destinations.
+•	Clear hover states.
+•	Accessible interaction states.
+•	Appropriate loading states where relevant.
+Forms
+•	Required field validation.
+•	Email validation.
+•	Privacy acknowledgment.
+•	Successful submission feedback.
+•	Error handling.
+•	Secure handling of submitted information.
+Blog
+•	Individual article pages.
+•	Category filtering.
+•	Featured articles.
+•	Latest articles.
+•	Article publication dates.
+•	Related articles.
+•	Editable content.
+•	Persistent storage where configured.
+Accessibility
+Follow WCAG accessibility principles.
+Implement:
+•	Proper colour contrast.
+•	Readable typography.
+•	Keyboard navigation.
+•	Visible focus states.
+•	Accessible form labels.
+•	Appropriate image alternative text.
+•	Semantic headings.
+•	Accessible accordion controls.
+Performance
+•	Optimised image loading.
+•	Minimal unnecessary dependencies.
+•	Efficient component rendering.
+•	Responsive image handling.
+•	Smooth page transitions.
+•	Avoid excessive animations.
+SEO
+Implement:
+•	Unique page titles.
+•	Meta descriptions.
+•	Descriptive URLs.
+•	Open Graph metadata.
+•	Appropriate heading hierarchy.
+•	Descriptive image alt text.
+•	XML sitemap.
+•	Robots.txt.
+•	Canonical URLs.
+•	Article metadata and structured data where appropriate.
+Use the business name consistently as Ruts to Real.
+________________________________________
+12. DESIGN CONSISTENCY
+All pages must look and feel like they belong to the same professional brand.
+Maintain consistent:
+•	Header design.
+•	Footer design.
+•	Navigation.
+•	Typography.
+•	Colour palette.
+•	Button styling.
+•	Image treatment.
+•	Section spacing.
+•	Content widths.
+•	Responsive behaviour.
+However, do not make every page look identical.
+Give each page its own visual character while maintaining a unified design system.
+For example:
+•	Homepage: Welcoming and conversion-focused.
+•	About: Personal, warm, and authentic.
+•	Services: Structured and informative.
+•	REAL Framework: Conceptual and visually distinctive.
+•	FAQ: Clean and practical.
+•	Book A Session: Conversion-focused.
+•	Resources: Editorial and engaging.
+•	Contact: Friendly and accessible.
+•	Legal pages: Minimal, professional, and readable.
+________________________________________
+13. EDITABILITY AND FUTURE MANAGEMENT
+The website must be designed so that the business owner can easily update it in the future.
+Make the following editable:
+•	Main logo.
+•	Footer logo.
+•	Founder photograph.
+•	Hero photographs.
+•	Service images.
+•	Article photographs.
+•	Social media links.
+•	Contact details.
+•	Page content.
+•	Article titles.
+•	Article descriptions.
+•	Blog categories.
+•	Featured articles.
+•	Coaching service information.
+Organise website content in clearly named files or structured data so that updating content does not require rebuilding the entire website.
+Do not hardcode editable content throughout multiple unrelated components.
+Provide clear instructions for replacing images and updating website content.
+________________________________________
+14. FINAL QUALITY CONTROL AND TESTING
+Before considering the website complete, test every page and major interaction.
+Verify that:
+1.	Every navigation button opens its correct page.
+2.	The website logo returns visitors to the homepage.
+3.	The mobile navigation works.
+4.	All CTA buttons lead to their specified destinations.
+5.	The free Discovery Call is clearly distinguished from the paid Clarity Session.
+6.	The WhatsApp icon appears on every page.
+7.	WhatsApp opens the correct phone number.
+8.	The contact form validates its fields.
+9.	Successful form submissions are actually delivered to the configured destination.
+10.	The FAQ accordion works.
+11.	Blog category filters work.
+12.	Article cards open the correct individual article pages.
+13.	New published articles appear in Latest Reflections.
+14.	Terms & Conditions and Privacy Policy are accessible from every footer.
+15.	The legal pages have no hero images.
+16.	All images can be replaced.
+17.	All layouts work on mobile devices.
+18.	No buttons are broken or inactive.
+19.	No placeholder text is accidentally presented as final business information.
+20.	No fabricated testimonials, credentials, fees, or business claims appear.
+Correct all visible layout issues, broken links, inconsistent spacing, and responsiveness problems.
+________________________________________
+15. FINAL DELIVERABLE
+Deliver a complete, professional, visually sophisticated, multi-page website for Ruts to Real.
+The finished website must:
+•	Have all ten dedicated pages.
+•	Have a consistent premium brand identity.
+•	Include all supplied website content.
+•	Have fully functional navigation.
+•	Have an attractive, responsive user interface.
+•	Have a working contact form connected to a real submission destination.
+•	Have a functional blog architecture.
+•	Include editable image and logo placeholders.
+•	Include the floating WhatsApp feature.
+•	Include complete legal pages.
+•	Be mobile-friendly.
+•	Be SEO-ready.
+•	Be easy to maintain and update.
+Do not stop after designing the homepage.
+Do not provide only a wireframe or a static prototype.
+Build the actual website and its functional components.
+Prioritise excellent UI/UX, simplicity, clarity, accessibility, professional presentation, and ease of navigation.
+FINAL DESIGN PRINCIPLE:
+Ruts to Real should feel like a trusted personal growth destination — a place where people feel welcomed, understood, encouraged, and empowered to take meaningful steps towards a more intentional life.
+The website should reflect the brand's philosophy:
+"Your growth. Your choices. A way forward that feels real."
+
