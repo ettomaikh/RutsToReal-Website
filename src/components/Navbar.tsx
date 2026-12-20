@@ -28,7 +28,7 @@ export function Navbar() {
           <img
             src={SITE_CONFIG.media.headerLogo}
             alt="Ruts to Real — Where Personal Growth Meets Real Life"
-            className="h-11 sm:h-12 w-auto object-contain shrink-0 mix-blend-multiply"
+            className="h-11 sm:h-12 w-auto object-contain shrink-0"
           />
           <span className="sr-only">{SITE_CONFIG.businessName}</span>
         </Link>

@@ -98,12 +98,15 @@ export function ResourcesPage() {
         <div className="absolute inset-0">
           <SafeImage
             src={SITE_CONFIG.media.resourcesHero}
-            alt="Open cloth-bound journal and tea in morning light"
+            alt="Sunlit reading armchair with a knit throw beside a wooden table with books, brass lamp, and potted plant"
             priority
             wrapperClassName="w-full h-full"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover object-center"
           />
-          <div aria-hidden="true" className="absolute inset-0 bg-[#261C33]/84" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#261C33]/82 via-[#261C33]/58 to-[#261C33]/25"
+          />
         </div>
         <div className="relative z-10 max-w-[1200px] mx-auto px-6 lg:px-8 space-y-4">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#EDE6F0]">

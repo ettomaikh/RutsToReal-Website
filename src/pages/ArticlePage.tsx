@@ -141,9 +141,9 @@ export function ArticlePage() {
             <Info className="w-4 h-4 text-[#49365F] shrink-0 mt-0.5" aria-hidden="true" />
             <p>
               <strong>Editorial Draft Notice:</strong> The opening paragraphs reflect the supplied Ruts to Real introduction. Extended paragraphs marked{' '}
-              <code>[Editable Owner Draft]</code> are editable starter copy awaiting the owner’s review in the{' '}
+              <code>[Editable Owner Draft]</code> are editable starter copy awaiting the owner’s review in{' '}
               <Link to="/admin" className="underline font-semibold text-[#49365F]">
-                Owner Portal
+                Admin
               </Link>
               .
             </p>

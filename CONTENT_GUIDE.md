@@ -15,9 +15,9 @@ Open `/src/data/siteConfig.ts`:
 
 ## 3. Managing Blog Articles (Resources & Reflections)
 You have two ways to manage articles:
-1. **Live Owner Portal (`/admin`)**:
-   - Click **Owner Portal** in the website footer (or visit `/admin`) and sign in with your verified Google account.
+1. **Live Admin (`/admin`)**:
+   - Click **Admin** in the website footer (or visit `/admin`) and sign in with your administrator password (set via `ADMIN_PASSCODE` in Secrets or first-time setup).
    - Create new reflections, edit titles/subtitles/categories/images/excerpts/body content, assign up to 3 **Featured** reflections, toggle **Published / Draft**, or delete articles.
-   - You can also view and update the status of Contact Form inquiries (`new`, `reviewed`, `responded`) directly in the Owner Portal.
+   - You can also view and update the status of Contact Form inquiries (`new`, `reviewed`, `responded`) directly in **Admin**.
 2. **Initial Starter Reflections**:
    - The three initial featured reflections (`Not Every Red Flag Is Loud.`, `Don't Believe Words. Watch the Effort.`, `Check on the Strong Ones, Too.`) include an explicit notice marking any extended draft body copy beyond the supplied introductions so you can review and approve them from `/admin`.

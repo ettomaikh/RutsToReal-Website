@@ -1,13 +1,4 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 
 export interface ContactInquiryInput {
@@ -98,46 +89,52 @@ export async function sendContactEmailNotification(
   }
 }
 
-export async function fetchInquiriesForAdmin(): Promise<StoredInquiry[]> {
-  try {
-    const q = query(collection(db, COLLECTION), limit(50));
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data() as Record<string, unknown>;
-      const rawTs = data.createdAt as { toDate?: () => Date } | undefined;
-      const createdAtLabel = rawTs?.toDate
-        ? rawTs.toDate().toLocaleDateString('en-CA', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-          })
-        : 'Recent';
-      return {
-        id: d.id,
-        fullName: typeof data.fullName === 'string' ? data.fullName : '',
-        email: typeof data.email === 'string' ? data.email : '',
-        inquiryType: typeof data.inquiryType === 'string' ? data.inquiryType : '',
-        message: typeof data.message === 'string' ? data.message : '',
-        privacyAccepted: Boolean(data.privacyAccepted),
-        status:
-          data.status === 'reviewed' || data.status === 'responded'
-            ? data.status
-            : 'new',
-        createdAtLabel,
-      };
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, COLLECTION);
+export async function fetchInquiriesForAdmin(
+  sessionToken: string
+): Promise<StoredInquiry[]> {
+  const res = await fetch('/api/admin/inquiries', {
+    headers: { Authorization: `Bearer ${sessionToken}` },
+  });
+  const data = (await res.json()) as {
+    ok?: boolean;
+    inquiries?: Record<string, unknown>[];
+    error?: string;
+  };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Unable to load contact inquiries.');
   }
+  return (data.inquiries ?? []).map((item) => ({
+    id: typeof item.id === 'string' ? item.id : '',
+    fullName: typeof item.fullName === 'string' ? item.fullName : '',
+    email: typeof item.email === 'string' ? item.email : '',
+    inquiryType: typeof item.inquiryType === 'string' ? item.inquiryType : '',
+    message: typeof item.message === 'string' ? item.message : '',
+    privacyAccepted: Boolean(item.privacyAccepted),
+    status:
+      item.status === 'reviewed' || item.status === 'responded'
+        ? item.status
+        : 'new',
+    createdAtLabel:
+      typeof item.createdAtLabel === 'string' ? item.createdAtLabel : 'Recent',
+  }));
 }
 
 export async function updateInquiryStatus(
   inquiryId: string,
-  status: 'new' | 'reviewed' | 'responded'
+  status: 'new' | 'reviewed' | 'responded',
+  sessionToken: string
 ): Promise<void> {
-  try {
-    await updateDoc(doc(db, COLLECTION, inquiryId), { status });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `${COLLECTION}/${inquiryId}`);
+  const res = await fetch(`/api/admin/inquiries/${encodeURIComponent(inquiryId)}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${sessionToken}`,
+    },
+    body: JSON.stringify({ status }),
+  });
+  const data = (await res.json()) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Unable to update inquiry status.');
   }
 }
+

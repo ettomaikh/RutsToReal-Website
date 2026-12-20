@@ -120,7 +120,7 @@ export function Footer() {
                     className="inline-flex items-center gap-1.5 text-[#EDE6F0]/75 hover:text-white transition-colors"
                   >
                     <Lock className="w-3.5 h-3.5" />
-                    <span>Owner Portal</span>
+                    <span>Admin</span>
                   </Link>
                 </li>
               </ul>

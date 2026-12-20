@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   Edit3,
+  Eye,
+  EyeOff,
   Inbox,
+  KeyRound,
   LogOut,
   Plus,
-  Shield,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -18,17 +19,11 @@ import {
 } from '../data/defaultArticles';
 import { SITE_CONFIG } from '../data/siteConfig';
 import {
-  auth,
-  isAuthorizedAdmin,
-  signInWithGoogleAdmin,
-  signOutAdmin,
-} from '../lib/firebase';
-import {
   deleteArticleById,
   fetchAllArticlesForAdmin,
   sanitizeSlug,
   saveArticle,
-  seedStarterArticlesToFirestore,
+  seedStarterArticlesToStore,
 } from '../services/articlesService';
 import {
   fetchInquiriesForAdmin,
@@ -54,8 +49,6 @@ const EMPTY_ARTICLE: Omit<ReflectionArticle, 'id'> & { id?: string } = {
 };
 
 export function AdminPage() {
-  const [authReady, setAuthReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<'articles' | 'inquiries'>('articles');
 
   const [articles, setArticles] = useState<ReflectionArticle[]>([]);
@@ -64,29 +57,147 @@ export function AdminPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [adminStatusReady, setAdminStatusReady] = useState(false);
+  const [passcodeConfigured, setPasscodeConfigured] = useState(true);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   const [editing, setEditing] = useState<(Omit<ReflectionArticle, 'id'> & { id?: string }) | null>(
     null
   );
   const [saving, setSaving] = useState(false);
 
+
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
-      setAuthReady(true);
-    });
-    return unsub;
+    let active = true;
+    fetch('/api/admin/status')
+      .then((res) => res.json())
+      .then((data: { configured?: boolean }) => {
+        if (!active) return;
+        setPasscodeConfigured(Boolean(data.configured));
+      })
+      .catch(() => {
+        if (!active) return;
+        setPasscodeConfigured(true);
+      })
+      .finally(() => {
+        if (active) setAdminStatusReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const authorized = isAuthorizedAdmin(user);
+
+  const handleAdminSetup = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (passwordInput.length < 8) {
+      setAuthError('Please choose a password of at least 8 characters.');
+      return;
+    }
+    if (passwordInput !== confirmPasswordInput) {
+      setAuthError('Passwords do not match.');
+      return;
+    }
+
+    setAuthSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password: passwordInput,
+          confirmPassword: confirmPasswordInput,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean; token?: string; error?: string };
+      if (!res.ok || !data.ok || !data.token) {
+        setAuthError(data.error || 'Unable to set admin password.');
+        if (res.status === 409) setPasscodeConfigured(true);
+        return;
+      }
+      setPasscodeConfigured(true);
+      setSessionToken(data.token);
+      setPasswordInput('');
+      setConfirmPasswordInput('');
+    } catch {
+      setAuthError('Unable to reach the authentication server. Please try again.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleAdminLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (!passwordInput) {
+      setAuthError('Please enter the admin password.');
+      return;
+    }
+
+    setAuthSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: passwordInput }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        token?: string;
+        needsSetup?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.token) {
+        if (data.needsSetup) {
+          setPasscodeConfigured(false);
+        }
+        setAuthError(data.error || 'Incorrect admin password.');
+        return;
+      }
+      setSessionToken(data.token);
+      setPasswordInput('');
+    } catch {
+      setAuthError('Unable to reach the authentication server. Please try again.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleFullSignOut = async () => {
+    const currentToken = sessionToken;
+    setSessionToken(null);
+    setPasswordInput('');
+    setConfirmPasswordInput('');
+    setAuthError(null);
+    setArticles([]);
+    setInquiries([]);
+    setEditing(null);
+    if (currentToken) {
+      try {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${currentToken}` },
+        });
+      } catch {
+        // Ignore network errors during logout cleanup
+      }
+    }
+  };
 
   const loadAdminData = async () => {
-    if (!authorized) return;
+    if (!sessionToken) return;
     setLoadingData(true);
     setErrorMsg(null);
     try {
       const [arts, inqs] = await Promise.all([
-        fetchAllArticlesForAdmin(),
-        fetchInquiriesForAdmin(),
+        fetchAllArticlesForAdmin(sessionToken),
+        fetchInquiriesForAdmin(sessionToken),
       ]);
       setArticles(arts);
       setInquiries(inqs);
@@ -100,19 +211,19 @@ export function AdminPage() {
   };
 
   useEffect(() => {
-    if (authReady && authorized) {
+    if (sessionToken) {
       loadAdminData();
     }
-  }, [authReady, authorized]);
+  }, [sessionToken]);
 
   const handleSaveArticle = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editing) return;
+    if (!editing || !sessionToken) return;
     setSaving(true);
     setErrorMsg(null);
     setNotice(null);
     try {
-      await saveArticle(editing);
+      await saveArticle(editing, sessionToken);
       setNotice('Article saved successfully.');
       setEditing(null);
       await loadAdminData();
@@ -124,11 +235,12 @@ export function AdminPage() {
   };
 
   const handleSeedStarters = async () => {
+    if (!sessionToken) return;
     setErrorMsg(null);
     setNotice(null);
     try {
-      const count = await seedStarterArticlesToFirestore();
-      setNotice(`Synced ${count} starter reflections to Firestore for editing.`);
+      const count = await seedStarterArticlesToStore(sessionToken);
+      setNotice(`Imported ${count} starter reflections for editing.`);
       await loadAdminData();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to import starters.');
@@ -136,10 +248,11 @@ export function AdminPage() {
   };
 
   const handleDelete = async (articleId: string) => {
+    if (!sessionToken) return;
     setErrorMsg(null);
     setNotice(null);
     try {
-      await deleteArticleById(articleId);
+      await deleteArticleById(articleId, sessionToken);
       setNotice('Article deleted.');
       await loadAdminData();
     } catch (err) {
@@ -151,9 +264,10 @@ export function AdminPage() {
     inquiryId: string,
     status: 'new' | 'reviewed' | 'responded'
   ) => {
+    if (!sessionToken) return;
     setErrorMsg(null);
     try {
-      await updateInquiryStatus(inquiryId, status);
+      await updateInquiryStatus(inquiryId, status, sessionToken);
       setInquiries((prev) =>
         prev.map((inq) => (inq.id === inquiryId ? { ...inq, status } : inq))
       );
@@ -162,7 +276,7 @@ export function AdminPage() {
     }
   };
 
-  if (!authReady) {
+  if (!adminStatusReady) {
     return (
       <div className="min-h-[60vh] bg-[#F5F1E9] flex items-center justify-center">
         <p className="text-sm text-[#554864]">Checking session...</p>
@@ -170,48 +284,99 @@ export function AdminPage() {
     );
   }
 
-  if (!user || !authorized) {
+  if (!sessionToken) {
     return (
       <div className="min-h-[70vh] bg-[#F5F1E9] flex items-center justify-center px-6 py-20">
         <SeoHead
-          title="Owner Portal | Ruts to Real"
+          title="Admin | Ruts to Real"
           description="Protected administrator portal for managing Resources articles and reviewing inquiries."
           path="/admin"
         />
-        <div className="max-w-md w-full bg-white border border-[#49365F]/15 p-8 sm:p-10 space-y-6 text-center">
-          <Shield className="w-8 h-8 text-[#49365F] mx-auto" aria-hidden="true" />
-          <div className="space-y-2">
+        <div className="max-w-md w-full bg-white border border-[#49365F]/15 p-8 sm:p-10 space-y-6">
+          <div className="text-center space-y-2">
+            <KeyRound className="w-8 h-8 text-[#49365F] mx-auto" aria-hidden="true" />
             <h1 className="font-serif text-3xl font-medium text-[#49365F]">
-              Owner Content Portal
+              {passcodeConfigured ? 'Admin' : 'Set Up Admin Password'}
             </h1>
             <p className="text-sm text-[#3D3248] leading-relaxed">
-              Sign in with your authorized Ruts to Real administrator Google account to publish reflections and review contact inquiries.
+              {passcodeConfigured
+                ? 'Enter the administrator password to access Ruts to Real content and inquiry management.'
+                : 'No administrator password has been configured yet. Create your password below (or set ADMIN_PASSCODE in Secrets).'}
             </p>
           </div>
 
-          {user && !authorized && (
-            <div className="bg-[#EDE6F0] p-4 text-xs text-[#49365F]">
-              Signed in as <strong>{user.email}</strong>, which is not on the authorized administrator list.
+          {authError && (
+            <div role="alert" className="bg-red-50 border border-red-200 p-3 text-xs text-red-900">
+              {authError}
             </div>
           )}
 
-          {!user ? (
+          <form
+            onSubmit={passcodeConfigured ? handleAdminLogin : handleAdminSetup}
+            className="space-y-4"
+          >
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#49365F] mb-2"
+              >
+                {passcodeConfigured ? 'Password' : 'New Admin Password'}
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={passcodeConfigured ? 'current-password' : 'new-password'}
+                  required
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Enter admin password"
+                  className="w-full px-4 py-3 pr-11 bg-[#F5F1E9] border border-[#49365F]/20 text-sm text-[#261C33] focus:border-[#49365F] focus:bg-white transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#554864] hover:text-[#49365F]"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {!passcodeConfigured && (
+              <div>
+                <label
+                  htmlFor="admin-confirm-password"
+                  className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#49365F] mb-2"
+                >
+                  Confirm Password
+                </label>
+                <input
+                  id="admin-confirm-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={confirmPasswordInput}
+                  onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                  placeholder="Confirm admin password"
+                  className="w-full px-4 py-3 bg-[#F5F1E9] border border-[#49365F]/20 text-sm text-[#261C33] focus:border-[#49365F] focus:bg-white transition-colors"
+                />
+              </div>
+            )}
+
             <button
-              type="button"
-              onClick={() => signInWithGoogleAdmin()}
-              className="w-full py-3.5 px-6 bg-[#49365F] text-[#F5F1E9] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#342546] transition-colors"
+              type="submit"
+              disabled={authSubmitting}
+              className="w-full py-3.5 px-6 bg-[#49365F] text-[#F5F1E9] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#342546] disabled:opacity-60 transition-colors"
             >
-              Sign In with Google
+              {authSubmitting
+                ? 'VERIFYING...'
+                : passcodeConfigured
+                  ? 'Sign In'
+                  : 'Save Password & Enter Admin'}
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => signOutAdmin()}
-              className="w-full py-3.5 px-6 border border-[#49365F]/30 text-[#49365F] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#EDE6F0] transition-colors"
-            >
-              Sign Out
-            </button>
-          )}
+          </form>
         </div>
       </div>
     );
@@ -220,7 +385,7 @@ export function AdminPage() {
   return (
     <div className="bg-[#F5F1E9] min-h-[80vh] py-14">
       <SeoHead
-        title="Owner Portal | Ruts to Real"
+        title="Admin | Ruts to Real"
         description="Manage Resources blog articles and review contact inquiries."
         path="/admin"
       />
@@ -229,7 +394,7 @@ export function AdminPage() {
         <div className="bg-white border border-[#49365F]/12 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#718477]">
-              Authenticated Administrator · {user.email}
+              Authenticated Administrator
             </p>
             <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#49365F]">
               Ruts to Real Content & Inquiry Manager
@@ -244,7 +409,7 @@ export function AdminPage() {
             </Link>
             <button
               type="button"
-              onClick={() => signOutAdmin()}
+              onClick={handleFullSignOut}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#49365F] text-[#F5F1E9] text-xs font-semibold uppercase tracking-[0.12em]"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />

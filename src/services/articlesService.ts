@@ -1,22 +1,11 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
+import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import {
   ARTICLE_CATEGORIES,
   DEFAULT_FEATURED_ARTICLES,
   type ArticleCategory,
   type ReflectionArticle,
 } from '../data/defaultArticles';
-import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db } from '../lib/firebase';
 
 const COLLECTION = 'articles';
 
@@ -68,6 +57,41 @@ export function sanitizeSlug(input: string): string {
 }
 
 export async function fetchPublishedArticles(): Promise<ReflectionArticle[]> {
+  const bySlug = new Map<string, ReflectionArticle>();
+  const hiddenIds = new Set<string>();
+
+  for (const def of DEFAULT_FEATURED_ARTICLES) {
+    bySlug.set(def.slug, def);
+  }
+
+  try {
+    const res = await fetch('/api/articles');
+    if (res.ok) {
+      const data = (await res.json()) as {
+        articles?: Record<string, unknown>[];
+        hiddenIds?: string[];
+      };
+      if (Array.isArray(data.hiddenIds)) {
+        for (const id of data.hiddenIds) {
+          if (typeof id === 'string') hiddenIds.add(id);
+        }
+      }
+      if (Array.isArray(data.articles)) {
+        for (const item of data.articles) {
+          const parsed = docToArticle(
+            typeof item.id === 'string' ? item.id : String(item.slug || ''),
+            item
+          );
+          if (parsed.status === 'published') {
+            bySlug.set(parsed.slug, parsed);
+          }
+        }
+      }
+    }
+  } catch (error) {
+    console.warn('Unable to load server articles, checking fallback defaults:', error);
+  }
+
   try {
     const q = query(
       collection(db, COLLECTION),
@@ -75,141 +99,94 @@ export async function fetchPublishedArticles(): Promise<ReflectionArticle[]> {
       limit(50)
     );
     const snap = await getDocs(q);
-    const dbArticles = snap.docs.map((d) =>
-      docToArticle(d.id, d.data() as Record<string, unknown>)
-    );
-
-    // Merge DB articles with default featured reflections so initial reflections are always present
-    // unless overridden by a Firestore document with the same slug.
-    const bySlug = new Map<string, ReflectionArticle>();
-    for (const def of DEFAULT_FEATURED_ARTICLES) {
-      bySlug.set(def.slug, def);
+    for (const d of snap.docs) {
+      const item = docToArticle(d.id, d.data() as Record<string, unknown>);
+      if (!bySlug.has(item.slug) && !hiddenIds.has(item.id) && !hiddenIds.has(item.slug)) {
+        bySlug.set(item.slug, item);
+      }
     }
-    for (const item of dbArticles) {
-      bySlug.set(item.slug, item);
-    }
-
-    return Array.from(bySlug.values()).sort((a, b) =>
-      b.publishedAt.localeCompare(a.publishedAt)
-    );
-  } catch (error) {
-    // Graceful fallback if Firestore rules/network fail on public view while still logging
-    console.warn('Unable to load Firestore articles, falling back to local defaults:', error);
-    return DEFAULT_FEATURED_ARTICLES;
+  } catch {
+    // Graceful fallback when Firestore isn't reachable
   }
+
+  return Array.from(bySlug.values())
+    .filter((a) => !hiddenIds.has(a.id) && !hiddenIds.has(a.slug))
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
-export async function fetchAllArticlesForAdmin(): Promise<ReflectionArticle[]> {
-  try {
-    const q = query(collection(db, COLLECTION), limit(50));
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => docToArticle(d.id, d.data() as Record<string, unknown>))
-      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, COLLECTION);
+export async function fetchAllArticlesForAdmin(
+  sessionToken: string
+): Promise<ReflectionArticle[]> {
+  const res = await fetch('/api/admin/articles', {
+    headers: { Authorization: `Bearer ${sessionToken}` },
+  });
+  const data = (await res.json()) as {
+    ok?: boolean;
+    articles?: Record<string, unknown>[];
+    error?: string;
+  };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Unable to load articles.');
   }
+  return (data.articles ?? [])
+    .map((item) => docToArticle(typeof item.id === 'string' ? item.id : '', item))
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
 export async function saveArticle(
-  article: Omit<ReflectionArticle, 'id'> & { id?: string }
+  article: Omit<ReflectionArticle, 'id'> & { id?: string },
+  sessionToken: string
 ): Promise<void> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Administrator authentication is required.');
-
   const cleanSlug = sanitizeSlug(article.slug || article.title);
   if (cleanSlug.length < 2) {
     throw new Error('Please provide a valid URL slug (at least 2 lowercase characters).');
   }
 
-  const docId = article.id && /^[a-zA-Z0-9_-]+$/.test(article.id) ? article.id : cleanSlug;
-  const ref = doc(db, COLLECTION, docId);
-
-  const boundedPayload = {
-    title: article.title.trim().slice(0, 180),
-    subtitle: article.subtitle.trim().slice(0, 240),
-    slug: cleanSlug,
-    category: normalizeCategory(article.category),
-    featuredImage: article.featuredImage.trim().slice(0, 500),
-    publishedAt: /^\d{4}-\d{2}-\d{2}$/.test(article.publishedAt)
-      ? article.publishedAt
-      : new Date().toISOString().slice(0, 10),
-    excerpt: article.excerpt.trim().slice(0, 800),
-    content: article.content.trim().slice(0, 25000),
-    takeaway: article.takeaway.trim().slice(0, 2000),
-    coachingInvitation: article.coachingInvitation.trim().slice(0, 1000),
-    relatedSlugs: article.relatedSlugs.slice(0, 5),
-    status: article.status === 'draft' ? 'draft' : 'published',
-    isFeatured: Boolean(article.isFeatured),
-    isOwnerDraftCopy: Boolean(article.isOwnerDraftCopy),
-  };
-
-  try {
-    if (article.id) {
-      await updateDoc(ref, {
-        ...boundedPayload,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        ...boundedPayload,
-        authorUid: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      article.id ? OperationType.UPDATE : OperationType.CREATE,
-      `${COLLECTION}/${docId}`
-    );
+  const res = await fetch('/api/admin/articles', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${sessionToken}`,
+    },
+    body: JSON.stringify({
+      ...article,
+      slug: cleanSlug,
+      category: normalizeCategory(article.category),
+    }),
+  });
+  const data = (await res.json()) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Unable to save article.');
   }
 }
 
-export async function deleteArticleById(articleId: string): Promise<void> {
-  try {
-    await deleteDoc(doc(db, COLLECTION, articleId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `${COLLECTION}/${articleId}`);
+export async function deleteArticleById(
+  articleId: string,
+  sessionToken: string
+): Promise<void> {
+  const res = await fetch(`/api/admin/articles/${encodeURIComponent(articleId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${sessionToken}` },
+  });
+  const data = (await res.json()) as { ok?: boolean; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Unable to delete article.');
   }
 }
 
-export async function seedStarterArticlesToFirestore(): Promise<number> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Administrator authentication is required.');
-
-  let count = 0;
-  for (const article of DEFAULT_FEATURED_ARTICLES) {
-    const ref = doc(db, COLLECTION, article.id);
-    try {
-      await setDoc(
-        ref,
-        {
-          title: article.title.slice(0, 180),
-          subtitle: article.subtitle.slice(0, 240),
-          slug: article.slug.slice(0, 120),
-          category: article.category,
-          featuredImage: article.featuredImage.slice(0, 500),
-          publishedAt: article.publishedAt,
-          excerpt: article.excerpt.slice(0, 800),
-          content: article.content.slice(0, 25000),
-          takeaway: article.takeaway.slice(0, 2000),
-          coachingInvitation: article.coachingInvitation.slice(0, 1000),
-          relatedSlugs: article.relatedSlugs.slice(0, 5),
-          status: article.status,
-          isFeatured: article.isFeatured,
-          isOwnerDraftCopy: article.isOwnerDraftCopy,
-          authorUid: uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: false }
-      );
-      count++;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `${COLLECTION}/${article.id}`);
-    }
+export async function seedStarterArticlesToStore(sessionToken: string): Promise<number> {
+  const res = await fetch('/api/admin/articles/seed', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${sessionToken}`,
+    },
+    body: JSON.stringify({ articles: DEFAULT_FEATURED_ARTICLES }),
+  });
+  const data = (await res.json()) as { ok?: boolean; count?: number; error?: string };
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'Unable to import starter reflections.');
   }
-  return count;
+  return typeof data.count === 'number' ? data.count : DEFAULT_FEATURED_ARTICLES.length;
 }
+

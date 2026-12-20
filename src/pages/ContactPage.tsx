@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   Mail,
   MessageCircle,
 } from 'lucide-react';
@@ -25,6 +27,46 @@ interface FormErrors {
   privacyAccepted?: string;
 }
 
+function buildWhatsAppSubmissionMessage(params: {
+  fullName: string;
+  email: string;
+  inquiryType: string;
+  message: string;
+}): string {
+  return [
+    'NEW WEBSITE CONTACT FORM SUBMISSION',
+    '',
+    `Name: ${params.fullName}`,
+    '',
+    `Email: ${params.email}`,
+    '',
+    `Subject: ${params.inquiryType}`,
+    '',
+    'Message:',
+    params.message,
+    '',
+    'Privacy Policy Acknowledged: Yes',
+    '',
+    `Submitted From: ${SITE_CONFIG.businessName}`,
+  ].join('\n');
+}
+
+function openExternalLinkSafely(url: string): boolean {
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener noreferrer';
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function ContactPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,22 +78,37 @@ export function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [savingRecord, setSavingRecord] = useState(false);
   const [emailStatus, setEmailStatus] = useState<EmailDispatchResult | null>(null);
   const [submittedMailto, setSubmittedMailto] = useState<string | null>(null);
+  const [submittedWhatsAppUrl, setSubmittedWhatsAppUrl] = useState<string | null>(null);
+  const [submittedWhatsAppText, setSubmittedWhatsAppText] = useState<string | null>(null);
+  const [copiedMessage, setCopiedMessage] = useState(false);
+  const [copyError, setCopyError] = useState(false);
+  const [whatsAppLaunchAttempted, setWhatsAppLaunchAttempted] = useState(false);
+  const submittingRef = useRef(false);
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
-    if (fullName.trim().length < 2) {
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+
+    if (trimmedName.length < 2) {
       next.fullName = 'Please enter your full name (at least 2 characters).';
+    } else if (trimmedName.length > 120) {
+      next.fullName = 'Please keep your name under 120 characters.';
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (trimmedEmail.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       next.email = 'Please enter a valid email address.';
     }
     if (!inquiryType) {
       next.inquiryType = 'Please select a type of inquiry.';
     }
-    if (message.trim().length < 10) {
+    if (trimmedMessage.length < 10) {
       next.message = 'Please share a brief message (at least 10 characters).';
+    } else if (trimmedMessage.length > 3000) {
+      next.message = 'Please keep your message under 3000 characters.';
     }
     if (!privacyAccepted) {
       next.privacyAccepted =
@@ -62,58 +119,126 @@ export function ContactPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || submitting) return;
+
     setSubmitError(null);
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    submittingRef.current = true;
     setSubmitting(true);
+
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+    const trimmedInquiryType = inquiryType.trim();
+    const trimmedMessage = message.trim();
+
     try {
-      const inquiryId = await submitContactInquiry({
-        fullName,
-        email,
-        inquiryType,
-        message,
-        privacyAccepted,
+      const whatsAppMessage = buildWhatsAppSubmissionMessage({
+        fullName: trimmedName,
+        email: trimmedEmail,
+        inquiryType: trimmedInquiryType,
+        message: trimmedMessage,
       });
-      const emailResult = await sendContactEmailNotification({
-        fullName,
-        email,
-        inquiryType,
-        message,
-        privacyAccepted,
-        inquiryId,
-      });
+      const whatsAppUrl = getWhatsAppUrl(whatsAppMessage);
 
       const mailtoSubject = encodeURIComponent(
-        `Ruts to Real Website Enquiry: ${inquiryType} — ${fullName.trim()}`
+        `Ruts to Real Website Enquiry: ${trimmedInquiryType} — ${trimmedName}`
       );
       const mailtoBody = encodeURIComponent(
-        `Name: ${fullName.trim()}\nEmail: ${email.trim()}\nInquiry Type: ${inquiryType}\n\n${message.trim()}`
+        `Name: ${trimmedName}\nEmail: ${trimmedEmail}\nInquiry Type: ${trimmedInquiryType}\n\n${trimmedMessage}`
       );
+
+      // Launch WhatsApp synchronously inside the user submit gesture to satisfy
+      // desktop/mobile browser popup restrictions.
+      const launched = openExternalLinkSafely(whatsAppUrl);
+
+      setSubmittedWhatsAppText(whatsAppMessage);
+      setSubmittedWhatsAppUrl(whatsAppUrl);
+      setWhatsAppLaunchAttempted(launched);
       setSubmittedMailto(
-        `mailto:${emailResult.recipient || SITE_CONFIG.contact.email}?subject=${mailtoSubject}&body=${mailtoBody}`
+        `mailto:${SITE_CONFIG.contact.email}?subject=${mailtoSubject}&body=${mailtoBody}`
       );
-      setEmailStatus(emailResult);
+      setEmailStatus(null);
+      setCopiedMessage(false);
+      setCopyError(false);
       setSubmitted(true);
+
       setFullName('');
       setEmail('');
       setInquiryType('');
       setMessage('');
       setPrivacyAccepted(false);
+
+      // Continue persisting the enquiry in Firestore and forwarding via email route
+      // without blocking the WhatsApp handoff.
+      setSavingRecord(true);
+      try {
+        const inquiryId = await submitContactInquiry({
+          fullName: trimmedName,
+          email: trimmedEmail,
+          inquiryType: trimmedInquiryType,
+          message: trimmedMessage,
+          privacyAccepted: true,
+        });
+        const emailResult = await sendContactEmailNotification({
+          fullName: trimmedName,
+          email: trimmedEmail,
+          inquiryType: trimmedInquiryType,
+          message: trimmedMessage,
+          privacyAccepted: true,
+          inquiryId,
+        });
+        setEmailStatus(emailResult);
+        if (emailResult.recipient) {
+          setSubmittedMailto(
+            `mailto:${emailResult.recipient}?subject=${mailtoSubject}&body=${mailtoBody}`
+          );
+        }
+      } catch (persistErr) {
+        console.error('Background inquiry save/email failed:', persistErr);
+      } finally {
+        setSavingRecord(false);
+      }
     } catch (err) {
       console.error('Contact inquiry submission failed:', err);
       setSubmitError(
-        'We were unable to send your message right now. Please try again or reach out directly via email or WhatsApp.'
+        'We were unable to prepare your WhatsApp message right now. Please try again or reach out directly via WhatsApp or email.'
       );
     } finally {
       setSubmitting(false);
+      submittingRef.current = false;
     }
+  };
+
+  const handleCopyWhatsAppMessage = async () => {
+    if (!submittedWhatsAppText) return;
+    setCopyError(false);
+    try {
+      await navigator.clipboard.writeText(submittedWhatsAppText);
+      setCopiedMessage(true);
+      window.setTimeout(() => setCopiedMessage(false), 3000);
+    } catch {
+      setCopyError(true);
+    }
+  };
+
+  const resetSubmissionState = () => {
+    setSubmitted(false);
+    setEmailStatus(null);
+    setSubmittedMailto(null);
+    setSubmittedWhatsAppUrl(null);
+    setSubmittedWhatsAppText(null);
+    setWhatsAppLaunchAttempted(false);
+    setCopiedMessage(false);
+    setCopyError(false);
+    setSubmitError(null);
   };
 
   const scrollToFormWithFreeCall = () => {
     setInquiryType('Free Discovery Call');
-    setSubmitted(false);
+    resetSubmissionState();
     const el = document.getElementById('contact-form');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -217,36 +342,101 @@ export function ContactPage() {
             {submitted ? (
               <div
                 role="status"
-                className="bg-[#EDE6F0] border border-[#49365F]/20 p-8 space-y-4"
+                aria-live="polite"
+                className="bg-[#EDE6F0] border border-[#49365F]/20 p-6 sm:p-8 space-y-5"
               >
-                <div className="flex items-center gap-3 text-[#49365F]">
-                  <CheckCircle2 className="w-6 h-6 text-[#718477] shrink-0" aria-hidden="true" />
-                  <h3 className="font-serif text-2xl font-semibold">
-                    {CONTACT_CONTENT.form.confirmationTitle}
-                  </h3>
+                <div className="flex items-start gap-3 text-[#49365F]">
+                  <CheckCircle2 className="w-6 h-6 text-[#718477] shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-1">
+                    <h3 className="font-serif text-2xl font-semibold">
+                      {whatsAppLaunchAttempted
+                        ? 'WhatsApp is Opening with Your Message'
+                        : 'Your WhatsApp Message Is Ready'}
+                    </h3>
+                    <p className="text-sm text-[#3D3248] leading-relaxed">
+                      Your enquiry has been prepared for{' '}
+                      <span className="font-semibold text-[#49365F]">
+                        {SITE_CONFIG.contact.whatsappDisplay}
+                      </span>
+                      . Please click the <strong className="font-semibold text-[#49365F]">Send</strong>{' '}
+                      button inside WhatsApp to complete delivery.
+                    </p>
+                  </div>
                 </div>
-                <p className="text-base text-[#261C33] leading-relaxed">
-                  {CONTACT_CONTENT.form.confirmationBody}
-                </p>
-                {emailStatus?.emailDelivered ? (
-                  <p className="text-sm text-[#3D3248] bg-white border border-[#49365F]/15 px-4 py-3">
-                    Your enquiry has been sent to{' '}
-                    <span className="font-semibold text-[#49365F]">{emailStatus.recipient}</span>.
-                  </p>
-                ) : (
-                  <p className="text-sm text-[#3D3248] bg-white border border-[#49365F]/15 px-4 py-3">
-                    Your enquiry has been saved securely for{' '}
-                    <span className="font-semibold text-[#49365F]">
-                      {emailStatus?.recipient || SITE_CONFIG.contact.email}
-                    </span>
-                    . Automated email forwarding is not yet enabled on the server, so you can also open your email app below to send a copy directly.
+
+                <div className="flex flex-wrap gap-3">
+                  {submittedWhatsAppUrl && (
+                    <a
+                      href={submittedWhatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#718477] text-white text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#56685B] transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Open WhatsApp to Send</span>
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopyWhatsAppMessage}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-white border border-[#49365F]/25 text-[#49365F] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#F5F1E9] transition-colors"
+                  >
+                    {copiedMessage ? (
+                      <>
+                        <Check className="w-4 h-4 text-[#718477]" aria-hidden="true" />
+                        <span>Message Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" aria-hidden="true" />
+                        <span>Copy Message</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {copyError && (
+                  <p className="text-xs text-red-700">
+                    Unable to copy automatically — please select and copy your message below.
                   </p>
                 )}
-                <div className="flex flex-wrap gap-3">
+
+                {submittedWhatsAppText && (
+                  <div className="bg-white border border-[#49365F]/15 p-4 space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#718477]">
+                      Prepared WhatsApp Message
+                    </p>
+                    <pre className="whitespace-pre-wrap break-words font-sans text-xs sm:text-sm text-[#261C33] leading-relaxed">
+                      {submittedWhatsAppText}
+                    </pre>
+                  </div>
+                )}
+
+                <p className="text-xs sm:text-sm text-[#3D3248] bg-white border border-[#49365F]/15 px-4 py-3 leading-relaxed">
+                  If WhatsApp did not open automatically, use the button above or contact us directly on{' '}
+                  <a
+                    href={`https://wa.me/${SITE_CONFIG.contact.whatsappNumber}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#49365F] underline underline-offset-4 hover:text-[#718477]"
+                  >
+                    wa.me/{SITE_CONFIG.contact.whatsappNumber}
+                  </a>{' '}
+                  ({SITE_CONFIG.contact.whatsappDisplay}).
+                </p>
+
+                {!savingRecord && emailStatus?.emailDelivered && (
+                  <p className="text-xs sm:text-sm text-[#3D3248] bg-white border border-[#49365F]/15 px-4 py-3">
+                    A copy of your enquiry has also been sent to{' '}
+                    <span className="font-semibold text-[#49365F]">{emailStatus.recipient}</span>.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-3 pt-1">
                   {!emailStatus?.emailDelivered && submittedMailto && (
                     <a
                       href={submittedMailto}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#718477] text-white text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#56685B] transition-colors"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 border border-[#49365F]/25 bg-white text-[#49365F] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#F5F1E9] transition-colors"
                     >
                       <Mail className="w-4 h-4" aria-hidden="true" />
                       <span>Email {SITE_CONFIG.contact.email}</span>
@@ -254,12 +444,8 @@ export function ContactPage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      setSubmitted(false);
-                      setEmailStatus(null);
-                      setSubmittedMailto(null);
-                    }}
-                    className="px-5 py-2.5 bg-[#49365F] text-[#F5F1E9] text-xs font-semibold uppercase tracking-[0.14em]"
+                    onClick={resetSubmissionState}
+                    className="px-5 py-2.5 bg-[#49365F] text-[#F5F1E9] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#342546] transition-colors"
                   >
                     Send Another Message
                   </button>
