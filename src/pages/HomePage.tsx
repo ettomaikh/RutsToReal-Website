@@ -14,8 +14,8 @@ import {
   COACHING_SERVICES,
   HOME_CONTENT,
   REAL_FRAMEWORK_CONTENT,
-} from '../data/coachingContent';
-import { SITE_CONFIG } from '../data/siteConfig';
+} from '../content/coachingContent';
+import { SITE_CONFIG } from '../content/siteConfig';
 
 const DIFFERENTIATOR_ICONS = [
   Compass,

@@ -5,7 +5,7 @@ import {
   LEGAL_LINKS,
   NAV_LINKS,
   SITE_CONFIG,
-} from '../data/siteConfig';
+} from '../content/siteConfig';
 
 export function Footer() {
   return (

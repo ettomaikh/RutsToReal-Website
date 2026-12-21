@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { SITE_CONFIG } from '../data/siteConfig';
+import { SITE_CONFIG } from '../content/siteConfig';
 
 interface SeoHeadProps {
   title: string;

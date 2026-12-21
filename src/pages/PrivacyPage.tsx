@@ -2,7 +2,7 @@ import { SeoHead } from '../components/SeoHead';
 import {
   LEGAL_META,
   PRIVACY_POLICY_SECTIONS,
-} from '../data/legalContent';
+} from '../content/legalContent';
 
 export function PrivacyPage() {
   return (

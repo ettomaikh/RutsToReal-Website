@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead';
 import { SafeImage } from '../components/SafeImage';
-import { CONTACT_CONTENT } from '../data/coachingContent';
-import { getWhatsAppUrl, SITE_CONFIG } from '../data/siteConfig';
+import { CONTACT_CONTENT } from '../content/coachingContent';
+import { getWhatsAppUrl, SITE_CONFIG } from '../content/siteConfig';
 import {
   sendContactEmailNotification,
   submitContactInquiry,

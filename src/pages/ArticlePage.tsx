@@ -6,7 +6,7 @@ import { SafeImage } from '../components/SafeImage';
 import {
   DEFAULT_FEATURED_ARTICLES,
   type ReflectionArticle,
-} from '../data/defaultArticles';
+} from '../content/defaultArticles';
 import { fetchPublishedArticles } from '../services/articlesService';
 
 export function ArticlePage() {

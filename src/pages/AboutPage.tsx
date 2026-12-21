@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Compass, Globe2, Heart, Sparkles } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead';
 import { SafeImage } from '../components/SafeImage';
-import { ABOUT_CONTENT } from '../data/coachingContent';
-import { SITE_CONFIG } from '../data/siteConfig';
+import { ABOUT_CONTENT } from '../content/coachingContent';
+import { SITE_CONFIG } from '../content/siteConfig';
 
 const VISION_ICONS = [Sparkles, Heart, Globe2, Compass];
 

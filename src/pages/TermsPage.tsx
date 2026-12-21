@@ -2,7 +2,7 @@ import { SeoHead } from '../components/SeoHead';
 import {
   LEGAL_META,
   TERMS_AND_CONDITIONS_SECTIONS,
-} from '../data/legalContent';
+} from '../content/legalContent';
 
 export function TermsPage() {
   return (

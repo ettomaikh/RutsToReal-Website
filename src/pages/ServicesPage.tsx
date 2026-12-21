@@ -3,8 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Check, MessageCircle } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead';
 import { SafeImage } from '../components/SafeImage';
-import { COACHING_SERVICES, SERVICES_CLOSING } from '../data/coachingContent';
-import { getWhatsAppUrl, SITE_CONFIG } from '../data/siteConfig';
+import { COACHING_SERVICES, SERVICES_CLOSING } from '../content/coachingContent';
+import { getWhatsAppUrl, SITE_CONFIG } from '../content/siteConfig';
 
 export function ServicesPage() {
   const { hash } = useLocation();

@@ -1,5 +1,5 @@
 import { MessageCircle } from 'lucide-react';
-import { getWhatsAppUrl } from '../data/siteConfig';
+import { getWhatsAppUrl } from '../content/siteConfig';
 
 export function WhatsAppFloatingButton() {
   return (

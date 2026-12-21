@@ -6,6 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
-/data/
-!/src/data/
-!/src/data/**
+/data/content-store.json
+/data/content-store.tmp.json

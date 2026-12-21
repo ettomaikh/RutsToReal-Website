@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Info } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead';
 import { SafeImage } from '../components/SafeImage';
-import { BOOK_SESSION_CONTENT } from '../data/coachingContent';
-import { SITE_CONFIG } from '../data/siteConfig';
+import { BOOK_SESSION_CONTENT } from '../content/coachingContent';
+import { SITE_CONFIG } from '../content/siteConfig';
 
 export function BookSessionPage() {
   const { discoveryCall, claritySession, afterSession, coachingBoundaries, readyToBegin } =

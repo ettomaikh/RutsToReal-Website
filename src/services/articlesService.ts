@@ -4,7 +4,7 @@ import {
   DEFAULT_FEATURED_ARTICLES,
   type ArticleCategory,
   type ReflectionArticle,
-} from '../data/defaultArticles';
+} from '../content/defaultArticles';
 import { db } from '../lib/firebase';
 import {
   isSupabaseConfigured,

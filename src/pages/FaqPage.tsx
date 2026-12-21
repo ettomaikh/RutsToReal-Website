@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead';
 import { SafeImage } from '../components/SafeImage';
-import { FAQ_ITEMS } from '../data/coachingContent';
-import { SITE_CONFIG } from '../data/siteConfig';
+import { FAQ_ITEMS } from '../content/coachingContent';
+import { SITE_CONFIG } from '../content/siteConfig';
 
 export function FaqPage() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);

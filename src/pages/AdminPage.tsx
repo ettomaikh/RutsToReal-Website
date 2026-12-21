@@ -16,8 +16,8 @@ import {
   ARTICLE_CATEGORIES,
   type ArticleCategory,
   type ReflectionArticle,
-} from '../data/defaultArticles';
-import { SITE_CONFIG } from '../data/siteConfig';
+} from '../content/defaultArticles';
+import { SITE_CONFIG } from '../content/siteConfig';
 import {
   deleteArticleById,
   fetchAllArticlesForAdmin,
