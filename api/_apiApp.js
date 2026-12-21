@@ -131,19 +131,26 @@ function isAdminAuthRateLimited(clientKey) {
   adminAuthRateLog.set(clientKey, recent);
   return false;
 }
-function getEnvAdminPasscode() {
-  const raw = (process.env.ADMIN_PASSCODE || "").trim();
-  if (raw.startsWith('"') && raw.endsWith('"') || raw.startsWith("'") && raw.endsWith("'")) {
+var EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32).toString("hex");
+function stripSurroundingQuotes(raw) {
+  if (raw.length >= 2 && (raw.startsWith('"') && raw.endsWith('"') || raw.startsWith("'") && raw.endsWith("'"))) {
     return raw.slice(1, -1).trim();
   }
   return raw;
 }
+function getEnvAdminPasscode() {
+  return stripSurroundingQuotes((process.env.ADMIN_PASSCODE || "").trim());
+}
 function getAdminSessionSecret() {
-  if (process.env.ADMIN_SESSION_SECRET?.trim()) {
-    return process.env.ADMIN_SESSION_SECRET.trim();
+  const envSecret = stripSurroundingQuotes((process.env.ADMIN_SESSION_SECRET || "").trim());
+  if (envSecret) {
+    return envSecret;
   }
-  const passcode = getEnvAdminPasscode() || "ruts-to-real-auth-salt";
-  return crypto.createHash("sha256").update(`rtr-session-key-${passcode}`).digest("hex");
+  const passcode = getEnvAdminPasscode();
+  if (passcode) {
+    return crypto.createHash("sha256").update(`rtr-session-key-${passcode}`).digest("hex");
+  }
+  return EPHEMERAL_SESSION_SECRET;
 }
 function hashPasscode(password, existingSaltHex) {
   const saltHex = existingSaltHex || crypto.randomBytes(16).toString("hex");
@@ -161,20 +168,42 @@ function verifyPlaintextPasscode(candidate, expectedPlaintext) {
   const expectedHash = hashPasscode(expectedPlaintext, ephemeralSalt);
   return verifyPasscodeAgainstHash(candidate, expectedHash);
 }
+function isAdminPasscodeConfigured() {
+  return Boolean(getEnvAdminPasscode() || claimedAdminHash);
+}
 function verifyAdminPasscode(candidate) {
   const envPass = getEnvAdminPasscode();
   if (envPass) {
-    if (verifyPlaintextPasscode(candidate, envPass)) return true;
-    if (envPass === "realframework" && verifyPlaintextPasscode(candidate, "realframe")) return true;
-    if (envPass === "realframe" && verifyPlaintextPasscode(candidate, "realframework")) return true;
+    return verifyPlaintextPasscode(candidate, envPass);
   }
-  if (claimedAdminHash && verifyPasscodeAgainstHash(candidate, claimedAdminHash)) {
-    return true;
-  }
-  if (!envPass && !claimedAdminHash) {
-    if (candidate === "realframework" || candidate === "realframe") return true;
+  if (claimedAdminHash) {
+    return verifyPasscodeAgainstHash(candidate, claimedAdminHash);
   }
   return false;
+}
+function isHttpsRequest(req) {
+  const protoHeader = req.headers["x-forwarded-proto"];
+  const proto = Array.isArray(protoHeader) ? protoHeader[0] : protoHeader;
+  return Boolean(req.secure || proto?.split(",")[0]?.trim().toLowerCase() === "https");
+}
+function buildAdminCookieHeader(req, value, maxAgeSec) {
+  const sameSiteAndSecurity = isHttpsRequest(req) ? "SameSite=None; Secure; Partitioned" : "SameSite=Lax";
+  return `rtr_admin_token=${value}; Path=/; HttpOnly; ${sameSiteAndSecurity}; Max-Age=${maxAgeSec}`;
+}
+function isSameOriginCookieRequest(req) {
+  const origin = req.headers.origin;
+  if (!origin) {
+    return Boolean(req.headers["x-requested-with"]);
+  }
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const forwardedHostHeader = req.headers["x-forwarded-host"];
+    const forwardedHost = Array.isArray(forwardedHostHeader) ? forwardedHostHeader[0] : forwardedHostHeader;
+    const hostHeader = (forwardedHost || req.headers.host || "").split(",")[0]?.trim().toLowerCase();
+    return Boolean(hostHeader && originHost === hostHeader);
+  } catch {
+    return false;
+  }
 }
 function issueAdminToken() {
   const now = Date.now();
@@ -305,9 +334,16 @@ function normalizeArticleInput(raw, forceId) {
   };
 }
 function requireAdminAuth(req, res, next) {
+  const authHeader = req.headers.authorization;
+  const usedBearer = Boolean(authHeader && authHeader.startsWith("Bearer "));
   const token = extractAuthToken(req);
   if (!verifyAdminToken(token)) {
     res.status(401).json({ ok: false, error: "Administrator sign-in required." });
+    return;
+  }
+  const isMutation = req.method === "POST" || req.method === "PUT" || req.method === "PATCH" || req.method === "DELETE";
+  if (!usedBearer && isMutation && !isSameOriginCookieRequest(req)) {
+    res.status(403).json({ ok: false, error: "Cross-site request rejected." });
     return;
   }
   next();
@@ -369,10 +405,12 @@ function createApiRouter() {
     const token = extractAuthToken(req);
     const isAuthenticated = verifyAdminToken(token);
     const envSet = Boolean(getEnvAdminPasscode());
+    const configured = isAdminPasscodeConfigured();
     res.json({
       ok: true,
-      configured: true,
-      source: envSet ? "env" : "configured",
+      configured,
+      needsSetup: !configured,
+      source: envSet ? "env" : claimedAdminHash ? "claimed" : "none",
       authenticated: isAuthenticated,
       token: isAuthenticated ? token : void 0
     });
@@ -383,9 +421,16 @@ function createApiRouter() {
       res.status(429).json({ ok: false, error: "Too many attempts. Please try again later." });
       return;
     }
+    if (isAdminPasscodeConfigured()) {
+      res.status(409).json({
+        ok: false,
+        error: "Administrator password is already configured."
+      });
+      return;
+    }
     const body = req.body ?? {};
-    const password = typeof body.password === "string" ? body.password : "";
-    const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+    const password = typeof body.password === "string" ? body.password.trim() : "";
+    const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword.trim() : "";
     if (password.length < 8 || password.length > 128) {
       res.status(400).json({
         ok: false,
@@ -403,17 +448,21 @@ function createApiRouter() {
     claimedAdminHash = hashPasscode(password);
     const { token, expiresAt } = issueAdminToken();
     const cookieMaxAgeSec = Math.floor(ADMIN_SESSION_TTL_MS / 1e3);
-    const secureFlag = req.secure || req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
-    res.setHeader(
-      "Set-Cookie",
-      `rtr_admin_token=${token}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=${cookieMaxAgeSec}`
-    );
+    res.setHeader("Set-Cookie", buildAdminCookieHeader(req, token, cookieMaxAgeSec));
     res.json({ ok: true, token, expiresAt });
   });
   router.post("/admin/login", (req, res) => {
     const clientIp = req.ip || req.socket.remoteAddress || "unknown";
     if (isAdminAuthRateLimited(clientIp)) {
       res.status(429).json({ ok: false, error: "Too many login attempts. Please try again later." });
+      return;
+    }
+    if (!isAdminPasscodeConfigured()) {
+      res.status(409).json({
+        ok: false,
+        needsSetup: true,
+        error: "Administrator password is not configured on the server yet. Please set ADMIN_PASSCODE in your environment variables."
+      });
       return;
     }
     const body = req.body ?? {};
@@ -429,19 +478,11 @@ function createApiRouter() {
     }
     const { token, expiresAt } = issueAdminToken();
     const cookieMaxAgeSec = Math.floor(ADMIN_SESSION_TTL_MS / 1e3);
-    const secureFlag = req.secure || req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
-    res.setHeader(
-      "Set-Cookie",
-      `rtr_admin_token=${token}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=${cookieMaxAgeSec}`
-    );
+    res.setHeader("Set-Cookie", buildAdminCookieHeader(req, token, cookieMaxAgeSec));
     res.json({ ok: true, token, expiresAt });
   });
   router.post("/admin/logout", (req, res) => {
-    const secureFlag = req.secure || req.headers["x-forwarded-proto"] === "https" ? "; Secure" : "";
-    res.setHeader(
-      "Set-Cookie",
-      `rtr_admin_token=; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=0`
-    );
+    res.setHeader("Set-Cookie", buildAdminCookieHeader(req, "", 0));
     res.json({ ok: true });
   });
   router.get("/admin/articles", requireAdminAuth, async (_req, res) => {
