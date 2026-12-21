@@ -6,6 +6,12 @@ import {
   type ReflectionArticle,
 } from '../data/defaultArticles';
 import { db } from '../lib/firebase';
+import {
+  isSupabaseConfigured,
+  supabase,
+  supabaseRowToArticlePayload,
+  type SupabaseArticleRow,
+} from '../lib/supabase';
 
 const COLLECTION = 'articles';
 
@@ -92,21 +98,50 @@ export async function fetchPublishedArticles(): Promise<ReflectionArticle[]> {
     console.warn('Unable to load server articles, checking fallback defaults:', error);
   }
 
-  try {
-    const q = query(
-      collection(db, COLLECTION),
-      where('status', '==', 'published'),
-      limit(50)
-    );
-    const snap = await getDocs(q);
-    for (const d of snap.docs) {
-      const item = docToArticle(d.id, d.data() as Record<string, unknown>);
-      if (!bySlug.has(item.slug) && !hiddenIds.has(item.id) && !hiddenIds.has(item.slug)) {
-        bySlug.set(item.slug, item);
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('articles')
+        .select(
+          'id, title, subtitle, slug, category, featured_image, published_at, excerpt, content, takeaway, coaching_invitation, related_slugs, status, is_featured, is_owner_draft_copy'
+        )
+        .eq('status', 'published')
+        .order('published_at', { ascending: false })
+        .limit(50);
+      if (!error && Array.isArray(data)) {
+        for (const row of data as SupabaseArticleRow[]) {
+          const parsed = docToArticle(row.id, supabaseRowToArticlePayload(row));
+          if (
+            parsed.status === 'published' &&
+            !hiddenIds.has(parsed.id) &&
+            !hiddenIds.has(parsed.slug)
+          ) {
+            bySlug.set(parsed.slug, parsed);
+          }
+        }
       }
+    } catch {
+      // Graceful fallback when Supabase isn't reachable or table grants are pending
     }
-  } catch {
-    // Graceful fallback when Firestore isn't reachable
+  }
+
+  if (!isSupabaseConfigured) {
+    try {
+      const q = query(
+        collection(db, COLLECTION),
+        where('status', '==', 'published'),
+        limit(50)
+      );
+      const snap = await getDocs(q);
+      for (const d of snap.docs) {
+        const item = docToArticle(d.id, d.data() as Record<string, unknown>);
+        if (!bySlug.has(item.slug) && !hiddenIds.has(item.id) && !hiddenIds.has(item.slug)) {
+          bySlug.set(item.slug, item);
+        }
+      }
+    } catch {
+      // Graceful fallback when Firestore isn't reachable
+    }
   }
 
   return Array.from(bySlug.values())

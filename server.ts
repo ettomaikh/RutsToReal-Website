@@ -5,12 +5,142 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const DEFAULT_RECIPIENT = 'contact@rutstoreal.com';
+
+function normalizeSupabaseUrl(raw: string | undefined): string {
+  if (!raw) return '';
+  const cleaned = raw
+    .trim()
+    .replace(/\/rest\/v1\/?$/i, '')
+    .replace(/\/+$/, '');
+  if (!cleaned) return '';
+  try {
+    const parsed = new URL(cleaned);
+    if (
+      parsed.protocol === 'https:' ||
+      (parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))
+    ) {
+      return parsed.origin;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+const serverSupabaseUrl = normalizeSupabaseUrl(
+  process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+);
+const serverSupabaseAnonKey = (
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  ''
+).trim();
+const serverSupabaseServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+
+const supabasePublic: SupabaseClient | null =
+  serverSupabaseUrl && serverSupabaseAnonKey
+    ? createClient(serverSupabaseUrl, serverSupabaseAnonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : null;
+
+const supabaseAdmin: SupabaseClient | null =
+  serverSupabaseUrl && serverSupabaseServiceKey
+    ? createClient(serverSupabaseUrl, serverSupabaseServiceKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : null;
+
+const ARTICLE_SELECT_COLUMNS =
+  'id, title, subtitle, slug, category, featured_image, published_at, excerpt, content, takeaway, coaching_invitation, related_slugs, status, is_featured, is_owner_draft_copy';
+
+interface SupabaseArticleDbRow {
+  id: string;
+  title: string;
+  subtitle: string;
+  slug: string;
+  category: string;
+  featured_image: string;
+  published_at: string;
+  excerpt: string;
+  content: string;
+  takeaway: string;
+  coaching_invitation: string;
+  related_slugs: string[] | null;
+  status: 'published' | 'draft';
+  is_featured: boolean;
+  is_owner_draft_copy: boolean;
+}
+
+interface SupabaseInquiryDbRow {
+  id: string;
+  full_name: string;
+  email: string;
+  inquiry_type: string;
+  message: string;
+  privacy_accepted: boolean;
+  status: 'new' | 'reviewed' | 'responded';
+  created_at: string;
+}
+
+function mapRowToServerArticle(row: SupabaseArticleDbRow): ServerArticle {
+  return {
+    id: row.id,
+    title: row.title,
+    subtitle: row.subtitle ?? '',
+    slug: row.slug,
+    category: row.category,
+    featuredImage: row.featured_image ?? '',
+    publishedAt: row.published_at,
+    excerpt: row.excerpt,
+    content: row.content,
+    takeaway: row.takeaway ?? '',
+    coachingInvitation: row.coaching_invitation ?? '',
+    relatedSlugs: Array.isArray(row.related_slugs) ? row.related_slugs : [],
+    status: row.status === 'draft' ? 'draft' : 'published',
+    isFeatured: Boolean(row.is_featured),
+    isOwnerDraftCopy: Boolean(row.is_owner_draft_copy),
+  };
+}
+
+function mapServerArticleToRow(article: ServerArticle) {
+  return {
+    id: article.id,
+    title: article.title,
+    subtitle: article.subtitle,
+    slug: article.slug,
+    category: article.category,
+    featured_image: article.featuredImage,
+    published_at: article.publishedAt,
+    excerpt: article.excerpt,
+    content: article.content,
+    takeaway: article.takeaway,
+    coaching_invitation: article.coachingInvitation,
+    related_slugs: article.relatedSlugs,
+    status: article.status,
+    is_featured: article.isFeatured,
+    is_owner_draft_copy: article.isOwnerDraftCopy,
+    author_uid: 'admin',
+  };
+}
+
+function formatInquiryDateLabel(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return 'Recent';
+  return parsed.toLocaleDateString('en-CA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 interface ContactPayload {
   fullName?: unknown;
@@ -330,17 +460,62 @@ async function createApp() {
     res.json({ ok: true });
   });
 
-  app.get('/api/articles', (_req: Request, res: Response) => {
-    const published = contentStore.articles
-      .filter((a) => a.status === 'published')
+  app.get('/api/articles', async (_req: Request, res: Response) => {
+    const bySlug = new Map<string, ServerArticle>();
+    const hiddenIds = new Set<string>(contentStore.deletedStarterIds);
+
+    for (const a of contentStore.articles) {
+      if (a.status === 'published') {
+        bySlug.set(a.slug, a);
+      } else {
+        hiddenIds.add(a.id);
+      }
+    }
+
+    const reader = supabaseAdmin || supabasePublic;
+    if (reader) {
+      try {
+        const { data, error } = await reader
+          .from('articles')
+          .select(ARTICLE_SELECT_COLUMNS)
+          .eq('status', 'published')
+          .order('published_at', { ascending: false })
+          .limit(100);
+        if (!error && Array.isArray(data)) {
+          for (const row of data as SupabaseArticleDbRow[]) {
+            bySlug.set(row.slug, mapRowToServerArticle(row));
+          }
+        }
+        if (supabaseAdmin) {
+          const [deletedRes, draftRes] = await Promise.all([
+            supabaseAdmin.from('deleted_starter_articles').select('id').limit(200),
+            supabaseAdmin.from('articles').select('id, slug').eq('status', 'draft').limit(200),
+          ]);
+          if (!deletedRes.error && Array.isArray(deletedRes.data)) {
+            for (const row of deletedRes.data as { id: string }[]) {
+              hiddenIds.add(row.id);
+            }
+          }
+          if (!draftRes.error && Array.isArray(draftRes.data)) {
+            for (const row of draftRes.data as { id: string; slug: string }[]) {
+              hiddenIds.add(row.id);
+              hiddenIds.add(row.slug);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Supabase public articles read failed:', err instanceof Error ? err.message : err);
+      }
+    }
+
+    const published = Array.from(bySlug.values())
+      .filter((a) => !hiddenIds.has(a.id) && !hiddenIds.has(a.slug))
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
     res.json({
       ok: true,
       articles: published,
-      hiddenIds: [
-        ...contentStore.deletedStarterIds,
-        ...contentStore.articles.filter((a) => a.status === 'draft').map((a) => a.id),
-      ],
+      hiddenIds: Array.from(hiddenIds),
     });
   });
 
@@ -438,14 +613,32 @@ async function createApp() {
     res.json({ ok: true });
   });
 
-  app.get('/api/admin/articles', requireAdminAuth, (_req: Request, res: Response) => {
+  app.get('/api/admin/articles', requireAdminAuth, async (_req: Request, res: Response) => {
+    if (supabaseAdmin) {
+      try {
+        const { data, error } = await supabaseAdmin
+          .from('articles')
+          .select(ARTICLE_SELECT_COLUMNS)
+          .order('published_at', { ascending: false })
+          .limit(200);
+        if (!error && Array.isArray(data)) {
+          res.json({
+            ok: true,
+            articles: (data as SupabaseArticleDbRow[]).map(mapRowToServerArticle),
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn('Supabase admin articles list failed:', err instanceof Error ? err.message : err);
+      }
+    }
     const sorted = [...contentStore.articles].sort((a, b) =>
       b.publishedAt.localeCompare(a.publishedAt)
     );
     res.json({ ok: true, articles: sorted });
   });
 
-  app.post('/api/admin/articles', requireAdminAuth, (req: Request, res: Response) => {
+  app.post('/api/admin/articles', requireAdminAuth, async (req: Request, res: Response) => {
     const raw = (req.body ?? {}) as Record<string, unknown>;
     const normalized = normalizeArticleInput(raw);
     if (!normalized) {
@@ -454,6 +647,26 @@ async function createApp() {
         error: 'Please provide a valid title, slug, excerpt (10+ chars), and body content (20+ chars).',
       });
       return;
+    }
+
+    if (supabaseAdmin) {
+      try {
+        const { error } = await supabaseAdmin
+          .from('articles')
+          .upsert(mapServerArticleToRow(normalized), { onConflict: 'id' });
+        if (error) {
+          res.status(502).json({ ok: false, error: 'Unable to save article to database.' });
+          return;
+        }
+        await supabaseAdmin
+          .from('deleted_starter_articles')
+          .delete()
+          .in('id', [normalized.id, normalized.slug]);
+      } catch (err) {
+        console.error('Supabase admin article save failed:', err instanceof Error ? err.message : err);
+        res.status(502).json({ ok: false, error: 'Unable to save article to database.' });
+        return;
+      }
     }
 
     const idx = contentStore.articles.findIndex(
@@ -471,14 +684,36 @@ async function createApp() {
     res.json({ ok: true, article: normalized });
   });
 
-  app.post('/api/admin/articles/seed', requireAdminAuth, (req: Request, res: Response) => {
+  app.post('/api/admin/articles/seed', requireAdminAuth, async (req: Request, res: Response) => {
     const body = (req.body ?? {}) as { articles?: unknown };
     const list = Array.isArray(body.articles) ? body.articles.slice(0, 20) : [];
-    let count = 0;
+    const normalizedList: ServerArticle[] = [];
     for (const item of list) {
       if (!item || typeof item !== 'object') continue;
       const normalized = normalizeArticleInput(item as Record<string, unknown>);
       if (!normalized) continue;
+      normalizedList.push(normalized);
+    }
+
+    if (supabaseAdmin && normalizedList.length > 0) {
+      try {
+        const { error } = await supabaseAdmin
+          .from('articles')
+          .upsert(normalizedList.map(mapServerArticleToRow), { onConflict: 'id' });
+        if (error) {
+          res.status(502).json({ ok: false, error: 'Unable to import starter reflections to database.' });
+          return;
+        }
+        const idsToUnmark = normalizedList.flatMap((a) => [a.id, a.slug]);
+        await supabaseAdmin.from('deleted_starter_articles').delete().in('id', idsToUnmark);
+      } catch (err) {
+        console.error('Supabase admin seed failed:', err instanceof Error ? err.message : err);
+        res.status(502).json({ ok: false, error: 'Unable to import starter reflections to database.' });
+        return;
+      }
+    }
+
+    for (const normalized of normalizedList) {
       const idx = contentStore.articles.findIndex((a) => a.id === normalized.id);
       if (idx >= 0) {
         contentStore.articles[idx] = normalized;
@@ -488,19 +723,43 @@ async function createApp() {
       contentStore.deletedStarterIds = contentStore.deletedStarterIds.filter(
         (id) => id !== normalized.id && id !== normalized.slug
       );
-      count++;
     }
     saveContentStore(contentStore);
-    res.json({ ok: true, count });
+    res.json({ ok: true, count: normalizedList.length });
   });
 
-  app.delete('/api/admin/articles/:id', requireAdminAuth, (req: Request, res: Response) => {
+  app.delete('/api/admin/articles/:id', requireAdminAuth, async (req: Request, res: Response) => {
     const articleId = req.params.id;
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(articleId)) {
       res.status(400).json({ ok: false, error: 'Invalid article identifier.' });
       return;
     }
     const existing = contentStore.articles.find((a) => a.id === articleId);
+    if (supabaseAdmin) {
+      try {
+        const { data: rowData } = await supabaseAdmin
+          .from('articles')
+          .select('slug')
+          .eq('id', articleId)
+          .maybeSingle();
+        await supabaseAdmin.from('articles').delete().eq('id', articleId);
+        const idsToHide = [articleId];
+        if (rowData && typeof rowData.slug === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(rowData.slug)) {
+          idsToHide.push(rowData.slug);
+        }
+        await supabaseAdmin
+          .from('deleted_starter_articles')
+          .upsert(
+            idsToHide.map((id) => ({ id })),
+            { onConflict: 'id' }
+          );
+      } catch (err) {
+        console.error('Supabase admin delete failed:', err instanceof Error ? err.message : err);
+        res.status(502).json({ ok: false, error: 'Unable to delete article from database.' });
+        return;
+      }
+    }
+
     contentStore.articles = contentStore.articles.filter((a) => a.id !== articleId);
     if (!contentStore.deletedStarterIds.includes(articleId)) {
       contentStore.deletedStarterIds.push(articleId);
@@ -512,14 +771,41 @@ async function createApp() {
     res.json({ ok: true });
   });
 
-  app.get('/api/admin/inquiries', requireAdminAuth, (_req: Request, res: Response) => {
+  app.get('/api/admin/inquiries', requireAdminAuth, async (_req: Request, res: Response) => {
+    if (supabaseAdmin) {
+      try {
+        const { data, error } = await supabaseAdmin
+          .from('inquiries')
+          .select('id, full_name, email, inquiry_type, message, privacy_accepted, status, created_at')
+          .order('created_at', { ascending: false })
+          .limit(200);
+        if (!error && Array.isArray(data)) {
+          const mapped: ServerInquiry[] = (data as SupabaseInquiryDbRow[]).map((row) => ({
+            id: row.id,
+            fullName: row.full_name,
+            email: row.email,
+            inquiryType: row.inquiry_type,
+            message: row.message,
+            privacyAccepted: Boolean(row.privacy_accepted),
+            status:
+              row.status === 'reviewed' || row.status === 'responded' ? row.status : 'new',
+            createdAt: row.created_at,
+            createdAtLabel: formatInquiryDateLabel(row.created_at),
+          }));
+          res.json({ ok: true, inquiries: mapped });
+          return;
+        }
+      } catch (err) {
+        console.warn('Supabase admin inquiries list failed:', err instanceof Error ? err.message : err);
+      }
+    }
     const sorted = [...contentStore.inquiries].sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt)
     );
     res.json({ ok: true, inquiries: sorted });
   });
 
-  app.patch('/api/admin/inquiries/:id', requireAdminAuth, (req: Request, res: Response) => {
+  app.patch('/api/admin/inquiries/:id', requireAdminAuth, async (req: Request, res: Response) => {
     const inquiryId = req.params.id;
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(inquiryId)) {
       res.status(400).json({ ok: false, error: 'Invalid inquiry identifier.' });
@@ -530,6 +816,38 @@ async function createApp() {
       res.status(400).json({ ok: false, error: 'Invalid inquiry status.' });
       return;
     }
+
+    if (supabaseAdmin) {
+      try {
+        const { data, error } = await supabaseAdmin
+          .from('inquiries')
+          .update({ status: body.status })
+          .eq('id', inquiryId)
+          .select('id, full_name, email, inquiry_type, message, privacy_accepted, status, created_at')
+          .maybeSingle();
+        if (!error && data) {
+          const row = data as SupabaseInquiryDbRow;
+          res.json({
+            ok: true,
+            inquiry: {
+              id: row.id,
+              fullName: row.full_name,
+              email: row.email,
+              inquiryType: row.inquiry_type,
+              message: row.message,
+              privacyAccepted: Boolean(row.privacy_accepted),
+              status: row.status,
+              createdAt: row.created_at,
+              createdAtLabel: formatInquiryDateLabel(row.created_at),
+            },
+          });
+          return;
+        }
+      } catch (err) {
+        console.warn('Supabase admin inquiry update failed:', err instanceof Error ? err.message : err);
+      }
+    }
+
     const target = contentStore.inquiries.find((i) => i.id === inquiryId);
     if (!target) {
       res.status(404).json({ ok: false, error: 'Inquiry not found.' });
@@ -589,6 +907,42 @@ async function createApp() {
         ? rawInquiryId
         : `inq_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const nowDate = new Date();
+    if (supabaseAdmin) {
+      try {
+        await supabaseAdmin.from('inquiries').upsert(
+          {
+            id: inquiryRecordId,
+            full_name: rawName,
+            email: rawEmail,
+            inquiry_type: rawInquiryType,
+            message: rawMessage,
+            privacy_accepted: true,
+            status: 'new',
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+      } catch (sbErr) {
+        console.warn('Supabase server inquiry save skipped:', sbErr instanceof Error ? sbErr.message : sbErr);
+      }
+    } else if (supabasePublic) {
+      try {
+        const { error } = await supabasePublic.from('inquiries').insert({
+          id: inquiryRecordId,
+          full_name: rawName,
+          email: rawEmail,
+          inquiry_type: rawInquiryType,
+          message: rawMessage,
+          privacy_accepted: true,
+          status: 'new',
+        });
+        if (error && error.code !== '23505') {
+          console.warn('Supabase anon inquiry insert skipped:', error.code);
+        }
+      } catch (sbErr) {
+        console.warn('Supabase server inquiry save skipped:', sbErr instanceof Error ? sbErr.message : sbErr);
+      }
+    }
+
     if (!contentStore.inquiries.some((item) => item.id === inquiryRecordId)) {
       contentStore.inquiries.unshift({
         id: inquiryRecordId,

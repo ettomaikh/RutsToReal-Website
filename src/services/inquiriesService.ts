@@ -1,5 +1,6 @@
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export interface ContactInquiryInput {
   fullName: string;
@@ -32,13 +33,38 @@ export interface EmailDispatchResult {
 
 export async function submitContactInquiry(input: ContactInquiryInput): Promise<string> {
   const id = generateInquiryId();
+  const cleanFullName = input.fullName.trim().slice(0, 120);
+  const cleanEmail = input.email.trim().slice(0, 160);
+  const cleanInquiryType = input.inquiryType;
+  const cleanMessage = input.message.trim().slice(0, 3000);
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { error } = await supabase.from('inquiries').insert({
+        id,
+        full_name: cleanFullName,
+        email: cleanEmail,
+        inquiry_type: cleanInquiryType,
+        message: cleanMessage,
+        privacy_accepted: true,
+        status: 'new',
+      });
+      if (error) {
+        console.warn('Supabase inquiry insert skipped; server fallback will handle it:', error.code);
+      }
+    } catch {
+      console.warn('Supabase inquiry insert unreachable; server fallback will handle it.');
+    }
+    return id;
+  }
+
   const ref = doc(db, COLLECTION, id);
 
   const payload = {
-    fullName: input.fullName.trim().slice(0, 120),
-    email: input.email.trim().slice(0, 160),
-    inquiryType: input.inquiryType,
-    message: input.message.trim().slice(0, 3000),
+    fullName: cleanFullName,
+    email: cleanEmail,
+    inquiryType: cleanInquiryType,
+    message: cleanMessage,
     privacyAccepted: true as const,
     status: 'new' as const,
     createdAt: serverTimestamp(),
