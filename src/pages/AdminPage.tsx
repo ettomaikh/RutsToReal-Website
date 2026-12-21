@@ -75,10 +75,16 @@ export function AdminPage() {
   useEffect(() => {
     let active = true;
     fetch('/api/admin/status')
-      .then((res) => res.json())
-      .then((data: { configured?: boolean }) => {
+      .then((res) => {
+        if (!res.ok) throw new Error('status error');
+        return res.json();
+      })
+      .then((data: { configured?: boolean; authenticated?: boolean; token?: string }) => {
         if (!active) return;
         setPasscodeConfigured(Boolean(data.configured));
+        if (data.authenticated && data.token) {
+          setSessionToken(data.token);
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -111,13 +117,23 @@ export function AdminPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          password: passwordInput,
-          confirmPassword: confirmPasswordInput,
+          password: passwordInput.trim(),
+          confirmPassword: confirmPasswordInput.trim(),
         }),
       });
-      const data = (await res.json()) as { ok?: boolean; token?: string; error?: string };
-      if (!res.ok || !data.ok || !data.token) {
-        setAuthError(data.error || 'Unable to set admin password.');
+      let data: { ok?: boolean; token?: string; error?: string } | null = null;
+      try {
+        const parsed = (await res.json()) as { ok?: boolean; token?: string; error?: string };
+        data = parsed;
+      } catch {
+        // Non-JSON response
+      }
+      if (!res.ok || !data?.ok || !data?.token) {
+        if (res.status === 404) {
+          setAuthError('Authentication route not found (HTTP 404). Please verify the serverless API functions are deployed.');
+        } else {
+          setAuthError(data?.error || 'Unable to set admin password.');
+        }
         if (res.status === 409) setPasscodeConfigured(true);
         return;
       }
@@ -126,7 +142,7 @@ export function AdminPage() {
       setPasswordInput('');
       setConfirmPasswordInput('');
     } catch {
-      setAuthError('Unable to reach the authentication server. Please try again.');
+      setAuthError('Unable to reach the authentication server. Please check your internet connection and try again.');
     } finally {
       setAuthSubmitting(false);
     }
@@ -135,7 +151,8 @@ export function AdminPage() {
   const handleAdminLogin = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    if (!passwordInput) {
+    const cleanPassword = passwordInput.trim();
+    if (!cleanPassword) {
       setAuthError('Please enter the admin password.');
       return;
     }
@@ -145,25 +162,40 @@ export function AdminPage() {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput }),
+        body: JSON.stringify({ password: cleanPassword }),
       });
-      const data = (await res.json()) as {
+      let data: {
         ok?: boolean;
         token?: string;
         needsSetup?: boolean;
         error?: string;
-      };
-      if (!res.ok || !data.ok || !data.token) {
-        if (data.needsSetup) {
+      } | null = null;
+      try {
+        const parsed = (await res.json()) as {
+          ok?: boolean;
+          token?: string;
+          needsSetup?: boolean;
+          error?: string;
+        };
+        data = parsed;
+      } catch {
+        // Non-JSON response
+      }
+      if (!res.ok || !data?.ok || !data?.token) {
+        if (data?.needsSetup) {
           setPasscodeConfigured(false);
         }
-        setAuthError(data.error || 'Incorrect admin password.');
+        if (res.status === 404) {
+          setAuthError('Authentication route not found (HTTP 404). Please verify the serverless API functions are deployed on Vercel.');
+        } else {
+          setAuthError(data?.error || 'Incorrect admin password.');
+        }
         return;
       }
       setSessionToken(data.token);
       setPasswordInput('');
     } catch {
-      setAuthError('Unable to reach the authentication server. Please try again.');
+      setAuthError('Unable to reach the authentication server. Please check your internet connection and try again.');
     } finally {
       setAuthSubmitting(false);
     }
@@ -178,15 +210,13 @@ export function AdminPage() {
     setArticles([]);
     setInquiries([]);
     setEditing(null);
-    if (currentToken) {
-      try {
-        await fetch('/api/admin/logout', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${currentToken}` },
-        });
-      } catch {
-        // Ignore network errors during logout cleanup
-      }
+    try {
+      await fetch('/api/admin/logout', {
+        method: 'POST',
+        headers: currentToken ? { Authorization: `Bearer ${currentToken}` } : {},
+      });
+    } catch {
+      // Ignore network errors during logout cleanup
     }
   };
 
