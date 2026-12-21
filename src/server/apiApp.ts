@@ -4,11 +4,7 @@ import nodemailer from 'nodemailer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const DEFAULT_RECIPIENT = 'contact@rutstoreal.com';
 
@@ -219,7 +215,14 @@ function isAdminAuthRateLimited(clientKey: string): boolean {
 }
 
 function getEnvAdminPasscode(): string {
-  return process.env.ADMIN_PASSCODE?.trim() || '';
+  const raw = (process.env.ADMIN_PASSCODE || '').trim();
+  if (
+    (raw.startsWith('"') && raw.endsWith('"')) ||
+    (raw.startsWith("'") && raw.endsWith("'"))
+  ) {
+    return raw.slice(1, -1).trim();
+  }
+  return raw;
 }
 
 function getAdminSessionSecret(): string {
@@ -323,7 +326,7 @@ function verifyAdminToken(token: string | null | undefined): boolean {
   }
 }
 
-const DATA_DIR = path.resolve(__dirname, '../../data');
+const DATA_DIR = path.resolve(process.cwd(), 'data');
 const CONTENT_STORE_PATH = path.resolve(DATA_DIR, 'content-store.json');
 
 const ALLOWED_ARTICLE_CATEGORIES = new Set([
@@ -589,9 +592,11 @@ export function createApiRouter(): express.Router {
     claimedAdminHash = hashPasscode(password);
     const { token, expiresAt } = issueAdminToken();
     const cookieMaxAgeSec = Math.floor(ADMIN_SESSION_TTL_MS / 1000);
+    const secureFlag =
+      req.secure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
     res.setHeader(
       'Set-Cookie',
-      `rtr_admin_token=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${cookieMaxAgeSec}`
+      `rtr_admin_token=${token}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=${cookieMaxAgeSec}`
     );
     res.json({ ok: true, token, expiresAt });
   });
@@ -618,17 +623,21 @@ export function createApiRouter(): express.Router {
 
     const { token, expiresAt } = issueAdminToken();
     const cookieMaxAgeSec = Math.floor(ADMIN_SESSION_TTL_MS / 1000);
+    const secureFlag =
+      req.secure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
     res.setHeader(
       'Set-Cookie',
-      `rtr_admin_token=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${cookieMaxAgeSec}`
+      `rtr_admin_token=${token}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=${cookieMaxAgeSec}`
     );
     res.json({ ok: true, token, expiresAt });
   });
 
-  router.post('/admin/logout', (_req: Request, res: Response) => {
+  router.post('/admin/logout', (req: Request, res: Response) => {
+    const secureFlag =
+      req.secure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
     res.setHeader(
       'Set-Cookie',
-      'rtr_admin_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+      `rtr_admin_token=; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=0`
     );
     res.json({ ok: true });
   });
@@ -1131,6 +1140,14 @@ export function createApiRouter(): express.Router {
 export function createApiApp(): express.Express {
   const app = express();
   app.set('trust proxy', 1);
+  // Vercel Node serverless functions may pre-parse JSON bodies before invoking the handler.
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    const desc = Object.getOwnPropertyDescriptor(req, 'body');
+    if (desc && 'value' in desc && desc.value && typeof desc.value === 'object') {
+      (req as Request & { _body?: boolean })._body = true;
+    }
+    next();
+  });
   app.use(express.json({ limit: '64kb' }));
 
   const apiRouter = createApiRouter();
@@ -1142,4 +1159,30 @@ export function createApiApp(): express.Express {
 }
 
 export const apiApp: express.Express = createApiApp();
+
+export function handleApiRequest(
+  req: Request | import('node:http').IncomingMessage,
+  res: Response | import('node:http').ServerResponse,
+  fallbackPath: string,
+  options?: { forceFallbackPath?: boolean }
+): void {
+  const rawUrl = req.url || '';
+  const qIndex = rawUrl.indexOf('?');
+  const pathname = qIndex >= 0 ? rawUrl.slice(0, qIndex) : rawUrl;
+  const search = qIndex >= 0 ? rawUrl.slice(qIndex) : '';
+
+  if (options?.forceFallbackPath) {
+    if (!pathname.startsWith('/api/')) {
+      req.url = fallbackPath + search;
+    }
+  } else if (!pathname || pathname === '/') {
+    req.url = fallbackPath + search;
+  } else if (!pathname.startsWith('/api')) {
+    const normalized = pathname.startsWith('/') ? pathname : `/${pathname}`;
+    req.url = `/api${normalized}${search}`;
+  }
+
+  apiApp(req as Request, res as Response);
+}
+
 export default apiApp;

@@ -187,8 +187,12 @@ export function AdminPage() {
         }
         if (res.status === 404) {
           setAuthError('Authentication route not found (HTTP 404). Please verify the serverless API functions are deployed on Vercel.');
-        } else {
+        } else if (res.status >= 500) {
+          setAuthError(`Authentication server error (HTTP ${res.status}). Please try again shortly.`);
+        } else if (res.status === 401) {
           setAuthError(data?.error || 'Incorrect admin password.');
+        } else {
+          setAuthError(data?.error || `Unable to sign in (HTTP ${res.status}).`);
         }
         return;
       }
